@@ -115,6 +115,16 @@
       #toast-container { top:calc(10px + env(safe-area-inset-top)); max-width:92vw }
     }
     @media(max-width:359px) { header .seal { display:none } }
+    #hub-sync button { min-height:44px; border-radius:10px; background:#e5f2eb; color:var(--tea); padding:6px 12px; font-weight:600 }
+    #hub-editor { margin:auto; width:min(440px,94vw); max-height:88vh; max-height:88dvh; border-radius:20px; color:var(--indigo); overscroll-behavior:contain; padding:16px; font-size:14px }
+    #hub-editor::backdrop { background:#102e49aa }
+    body:has(#hub-editor[open]) { overflow:hidden }
+    #hub-editor label { display:block; font-weight:600 }
+    #hub-editor input:not([type=checkbox]), #hub-editor select { display:block; width:100%; margin-top:4px; padding:8px; border:1px solid #aabcc7; border-radius:10px; font-size:16px; min-height:44px; font-weight:400 }
+    #hub-editor button { background:#edf5f4; padding:6px 10px; border-radius:10px; min-height:44px; font-weight:600 }
+    #hub-editor #hub-save { background:var(--indigo); color:white }
+    #hub-editor #hub-remove { color:#ae3128 }
+    #hub-editor button:disabled { opacity:.5 }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -246,6 +256,52 @@
             <button id="btn-reset-defaults" type="button" class="text-xs text-slate-500 hover:text-slate-700 underline">恢復預設</button>
           </div>
 
+          <button id="edit-hubs" type="button" class="flex items-center justify-center gap-2 w-full rounded-xl border border-teal-200 bg-teal-50 text-teal-800 font-semibold text-sm py-3">
+            <i data-lucide="map-pin" class="w-4 h-4"></i> 資料設定・住家與環狀線出發點
+          </button>
+          <details class="rounded-xl border border-slate-200 p-3 text-sm" id="hub-sync">
+            <summary class="cursor-pointer font-semibold py-2">跨裝置保存・出發點設定</summary>
+            <p id="hub-sync-note" role="status" class="text-xs my-2 leading-relaxed">可將設定檔存到 iCloud Drive 或 Google Drive，再從另一台裝置匯入。</p>
+            <div id="hub-cloud" hidden>
+              <p class="text-xs mb-2">連線後，使用相同 Google 帳號開啟此網址時讀取設定，儲存時自動上傳。每台裝置需先連線一次。</p>
+              <button type="button" id="hub-connect">連線並同步</button>
+              <button type="button" id="hub-disconnect" hidden>停止同步</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 my-2">
+              <button type="button" id="hub-export">匯出設定檔</button>
+              <button type="button" id="hub-import">匯入設定檔</button>
+              <input type="file" id="hub-file" accept=".json,application/json" hidden>
+            </div>
+            <p class="text-xs text-slate-600">包含住家地址、座標及所有已儲存的起點。設定檔為明文，請勿公開分享。</p>
+          </details>
+          <dialog id="hub-editor" aria-labelledby="hub-title">
+            <form id="hub-form" class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 id="hub-title" class="font-bold">出發點資料設定</h2>
+                <button type="button" id="hub-close" aria-label="關閉" class="w-11 text-xl">×</button>
+              </div>
+              <label>編輯出發點<select id="hub-key"></select></label>
+              <label>地址或地標名稱<input id="hub-address" required maxlength="120" placeholder="輸入完整地址或地標"></label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="hub-search">依地址定位</button>
+                <button type="button" id="hub-copy">帶入目前起點</button>
+              </div>
+              <p class="text-xs text-slate-600">路線依下方座標計算。修改地址後，請重新定位或手動確認座標。定位時會將地址送至 OpenStreetMap 查詢。</p>
+              <div class="grid grid-cols-2 gap-2">
+                <label>緯度<input id="hub-lat" required type="number" inputmode="decimal" min="-90" max="90" step="any"></label>
+                <label>經度<input id="hub-lon" required type="number" inputmode="decimal" min="-180" max="180" step="any"></label>
+              </div>
+              <label>海拔（公尺）<input id="hub-ele" required type="number" inputmode="decimal" min="-500" max="9000" step="any"></label>
+              <label class="flex items-center gap-2"><input id="hub-default" type="checkbox">設為開啟地圖時的預設出發點</label>
+              <p class="text-xs text-slate-600">可在「跨裝置保存」管理備份與同步。儲存後會套用環狀線並重新規劃。</p>
+              <p id="hub-status" role="status" class="text-amber-800"></p>
+              <div class="flex gap-2">
+                <button type="button" id="hub-restore">帶入原始資料</button>
+                <button type="button" id="hub-remove" hidden>刪除起點</button>
+                <button class="flex-1" id="hub-save">儲存並套用</button>
+              </div>
+            </form>
+          </dialog>
           <!-- Start & End Points -->
           <div class="space-y-3">
             <div>
@@ -262,7 +318,7 @@
             </div>
 
             <div>
-              <label for="input-start" class="block text-xs font-semibold text-slate-700 mb-1">出發點（預設：金陵路3段150巷）</label>
+              <label for="input-start" class="block text-xs font-semibold text-slate-700 mb-1">出發點</label>
               <div class="flex gap-2">
                 <input id="input-start" type="text" value="桃園市平鎮區金陵路三段150巷" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" placeholder="輸入地址或地標" />
                 <button id="btn-geocode-start" type="button" title="定位出發點" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition shrink-0">
@@ -274,7 +330,7 @@
 
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label for="input-end" class="text-xs font-semibold text-slate-700">結束點（預設：金陵路3段150巷）</label>
+                <label for="input-end" class="text-xs font-semibold text-slate-700">結束點</label>
                 <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                   <input id="chk-roundtrip" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
                   <span>同出發點（環狀）</span>
@@ -2218,14 +2274,34 @@
       m.openPopup();
     }
 
+    async function lookupHubAddress(q) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!res.ok) throw Error('Address lookup failed');
+      const [place] = await res.json();
+      if (!place) return null;
+      const lat = Number(place.lat), lon = Number(place.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+      let elevation;
+      try {
+        const response = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`, { signal: AbortSignal.timeout(4500) });
+        if (response.ok) elevation = (await response.json()).elevation?.[0];
+      } catch {}
+      const estimated = !Number.isFinite(elevation);
+      const pt = { name:q, lat, lon, ele:estimated ? 140 : Math.round(elevation) };
+      return { pt, estimated, label:place.display_name.split(',')[0] };
+    }
+
     async function geocodeAddress(query, isStart, autoGenerate = true) {
       const q = query.trim();
       if (!q) return;
-      const quickHub = (q.includes('新埔老街') || q === '新埔') ? PRESET_START_HUBS.xinpu
-        : (q.includes('苗栗火車站') || q.includes('苗栗車站')) ? PRESET_START_HUBS.miaoli
-        : (q.includes('烏日高鐵') || q.includes('台中高鐵') || q.includes('高鐵台中')) ? PRESET_START_HUBS.wuri
-        : (q.includes('南港高鐵') || q.includes('高鐵南港') || q.includes('南港車站')) ? PRESET_START_HUBS.nangang
+      const savedHub = Object.values(PRESET_START_HUBS).find(h => h.name === q);
+      const alias = (q.includes('新埔老街') || q === '新埔') ? originalHubs.xinpu
+        : (q.includes('苗栗火車站') || q.includes('苗栗車站')) ? originalHubs.miaoli
+        : (q.includes('烏日高鐵') || q.includes('台中高鐵') || q.includes('高鐵台中')) ? originalHubs.wuri
+        : (q.includes('南港高鐵') || q.includes('高鐵南港') || q.includes('南港車站')) ? originalHubs.nangang
         : null;
+      const quickHub = savedHub || (alias && PRESET_START_HUBS[alias.key].name === alias.name ? alias : null);
       if (quickHub) {
         const pt = { name: quickHub.name, lat: quickHub.lat, lon: quickHub.lon, ele: quickHub.ele };
         if (isStart) {
@@ -2240,7 +2316,10 @@
         if (map) map.setView([pt.lat, pt.lon], 12);
         showGeocodedPinOnMap(pt, isStart, pt.name);
         const selPreset = document.getElementById('select-preset-start');
-        if (selPreset && isStart) selPreset.value = quickHub.key;
+        if (selPreset && isStart) {
+          selPreset.value = quickHub.key;
+          document.getElementById('input-start').value = pt.name;
+        }
         if (autoGenerate) {
           selectPresetSpots(true);
           generateRoute(true);
@@ -2287,26 +2366,9 @@
         return;
       }
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`;
-        const gCtrl = new AbortController();
-        const gTid = setTimeout(() => gCtrl.abort(), 4500);
-        const res = await fetch(url, { signal: gCtrl.signal });
-        clearTimeout(gTid);
-        const data = await res.json();
-        if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lon = parseFloat(data[0].lon);
-          let ele = 140;
-          try {
-            const eRes = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`);
-            if (eRes.ok) {
-              const eJson = await eRes.json();
-              if (Array.isArray(eJson.elevation) && Number.isFinite(eJson.elevation[0])) {
-                ele = Math.round(eJson.elevation[0]);
-              }
-            }
-          } catch {}
-          const pt = { name: q, lat, lon, ele };
+        const result = await lookupHubAddress(q);
+        if (result) {
+          const { pt, label } = result;
           if (isStart) {
             state.start = pt;
             if (state.roundTrip) state.end = { ...pt };
@@ -2319,11 +2381,11 @@
           dynamicRouteSpots = [];
           state.variantIdx = 0;
           updateCoordLabels();
-          showGeocodedPinOnMap(pt, isStart, data[0].display_name.split(',')[0]);
+          showGeocodedPinOnMap(pt, isStart, label);
           if (autoGenerate) {
             selectPresetSpots(true);
             generateRoute(true);
-            showToast(`已定位並自動規劃新路線：${data[0].display_name.split(',')[0]}`, 'success');
+            showToast(`已定位並自動規劃新路線：${label}`, 'success');
           }
         } else {
           showToast('找不到該地址，請嘗試加上「桃園市平鎮區」等關鍵字', 'warning');
@@ -3516,6 +3578,244 @@
       wuri: { key: 'wuri', name: '高鐵台中站（烏日高鐵站）', lat: 24.1119, lon: 120.6157, ele: 35 },
       nangang: { key: 'nangang', name: '高鐵南港站（南港高鐵站）', lat: 25.0531, lon: 121.6070, ele: 16 }
     };
+
+    const originalHubs = { ...PRESET_START_HUBS };
+    let defaultHubKey = 'home';
+
+    function initHubEditor() {
+      const storageKey = 'goodride.startHubs.v1';
+      const el = id => document.getElementById(id);
+      const preset = el('select-preset-start');
+      const originalLabels = new Map(Array.from(preset.options, o => [o.value, o.text]));
+      const dialog = el('hub-editor'), picker = el('hub-key'), address = el('hub-address');
+      const status = el('hub-status'), preferred = el('hub-default');
+      const coords = ['lat','lon','ele'].map(k => el('hub-' + k));
+      const valid = h => h && (Object.hasOwn(originalHubs,h.key) || /^saved_[0-9]+$/.test(h.key))
+        && typeof h.name === 'string' && h.name.trim() && h.name.length <= 120 && !/[<>]/.test(h.name)
+        && [h.lat,h.lon,h.ele].every(Number.isFinite) && Math.abs(h.lat)<=90 && Math.abs(h.lon)<=180
+        && h.ele >= -500 && h.ele <= 9000;
+      const cloud = window.google?.script?.run;
+      const note = el('hub-sync-note');
+      let connected = false, base = null, busy = false;
+      function snapshot() {
+        return {hubs:Object.values(PRESET_START_HUBS), preferred:defaultHubKey};
+      }
+      function validate(data) {
+        if (!Array.isArray(data?.hubs) || !data.hubs.every(h => valid(h) && typeof h.key === 'string')) throw Error();
+        const keys = new Set(data.hubs.map(h=>h.key));
+        if (keys.size !== data.hubs.length || !keys.has(data.preferred) ||
+            !Object.keys(originalHubs).every(k=>keys.has(k))) throw Error();
+        return {preferred:data.preferred,hubs:data.hubs.map(({key,name,lat,lon,ele})=>({key,name,lat,lon,ele}))};
+      }
+      function install(data) {
+        for (const k of Object.keys(PRESET_START_HUBS)) delete PRESET_START_HUBS[k];
+        for (const h of data.hubs) PRESET_START_HUBS[h.key] = h;
+        defaultHubKey = data.preferred;
+      }
+      function writeLocal(data, enabled, version) {
+        localStorage.setItem(storageKey, JSON.stringify({...data,connected:enabled,base:version}));
+        connected = enabled;
+        base = version;
+        el('hub-disconnect').hidden = !enabled;
+      }
+      try {
+        const data = JSON.parse(localStorage.getItem(storageKey));
+        if (data) {
+          install(validate(data));
+          connected = data.connected === true;
+          base = data.base || null;
+        }
+      } catch { showToast('無法讀取出發點設定，先使用內建資料', 'warning'); }
+
+      function refreshOptions(selected) {
+        preset.replaceChildren();
+        picker.replaceChildren();
+        for (const h of Object.values(PRESET_START_HUBS)) {
+          const title = h.key === 'home' ? '🏠 住家（' + h.name + '）'
+            : originalHubs[h.key]?.name === h.name ? originalLabels.get(h.key) : '📍 ' + h.name;
+          const label = (h.key === defaultHubKey ? '★ ' : '') + title;
+          preset.add(new Option(label,h.key));
+          picker.add(new Option(label,h.key));
+        }
+        preset.add(new Option(originalLabels.get('custom'),'custom'));
+        picker.add(new Option('＋ 新增環狀線出發點','new'));
+        preset.value = selected;
+      }
+      refreshOptions(defaultHubKey);
+      state.start = { ...PRESET_START_HUBS[defaultHubKey] };
+      state.end = { ...state.start };
+      el('input-start').value = state.start.name;
+      let revision = 0;
+      function fill(h) {
+        revision++;
+        address.value = h?.name || '';
+        coords.forEach((field,i) => field.value = h ? [h.lat,h.lon,h.ele][i] : '');
+        status.textContent = '';
+        el('hub-search').disabled = false;
+      }
+      function edit(key) {
+        picker.value = key;
+        fill(PRESET_START_HUBS[key]);
+        preferred.checked = defaultHubKey === key;
+        el('hub-restore').hidden = !originalHubs[key];
+        el('hub-remove').hidden = !key.startsWith('saved_');
+      }
+      el('edit-hubs').onclick = () => {
+        edit(PRESET_START_HUBS[preset.value] ? preset.value : 'new');
+        if (preset.value === 'custom') fill(state.start);
+        dialog.showModal();
+      };
+      el('hub-close').onclick = () => dialog.close();
+      picker.onchange = () => edit(picker.value);
+      el('hub-copy').onclick = () => fill(state.start);
+      el('hub-restore').onclick = () => fill(originalHubs[picker.value]);
+      el('hub-form').oninput = () => { revision++; el('hub-search').disabled = false; status.textContent = ''; };
+      el('hub-search').onclick = async () => {
+        const q = address.value.trim();
+        if (!q) return address.focus();
+        const token = ++revision;
+        el('hub-search').disabled = true;
+        status.textContent = '正在查詢地址…';
+        try {
+          const result = await lookupHubAddress(q);
+          if (token !== revision) return;
+          if (!result) throw Error();
+          fill(result.pt);
+          status.textContent = '已定位至 ' + result.label + (result.estimated ? '。查無海拔，暫填 140 公尺，請手動確認。' : '，請確認座標和海拔。');
+        } catch {
+          if (token === revision) status.textContent = '定位失敗，請檢查地址或手動填入座標。';
+        } finally { if (token === revision) el('hub-search').disabled = false; }
+      };
+      function report(message, warn=false) {
+        note.textContent = message;
+        if (warn) {
+          el('hub-sync').open = true;
+          showToast(message,'warning');
+        }
+      }
+      function applyData(data, selected, enabled, version) {
+        writeLocal(data,enabled,version);
+        install(data);
+        refreshOptions(selected);
+        if (dialog.open) dialog.close();
+        preset.dispatchEvent(new Event('change'));
+      }
+      function persist(hubs, nextDefault, selected) {
+        try {
+          applyData({hubs:Object.values(hubs),preferred:nextDefault},selected,connected,base);
+        } catch {
+          status.textContent = '套用失敗，請確認瀏覽器允許本機儲存。';
+          return;
+        }
+        if (connected && cloud) sync(false);
+      }
+      el('hub-export').onclick = () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '好騎地圖-出發點-' + Date.now() + '.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      el('hub-import').onclick = () => el('hub-file').click();
+      el('hub-file').onchange = async event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          if (file.size > 1000000) throw Error();
+          const data = validate(JSON.parse(await file.text()));
+          if (busy || dialog.open) return report('請先完成編輯或同步，再重新匯入。',true);
+          if (!confirm('匯入 ' + data.hubs.length + ' 個出發點將取代本機設定並套用預設起點。' +
+              (connected ? '變更也會同步到雲端。' : '') + '確定繼續？')) return;
+          applyData(data,data.preferred,connected,base);
+          report('設定已匯入。');
+          if (cloud && connected) sync(false);
+        } catch { report('無法匯入，請確認設定檔格式與本機儲存空間。',true); }
+      };
+
+      function rpc(method,...args) {
+        return new Promise((resolve,reject)=>{
+          const timer = setTimeout(()=>reject(Error('timeout')),20000);
+          cloud.withSuccessHandler(value=>{clearTimeout(timer);resolve(value);})
+            .withFailureHandler(err=>{clearTimeout(timer);reject(err);})[method](...args);
+        });
+      }
+      async function sync(manual) {
+        if (busy) return;
+        busy = true;
+        const controls = ['hub-connect','hub-disconnect','edit-hubs','hub-import'].map(el);
+        controls.forEach(button=>button.disabled=true);
+        report('正在同步出發點…');
+        try {
+          const data = snapshot();
+          const local = JSON.stringify(data);
+          const remote = JSON.parse(await rpc('loadRideHubs') || 'null');
+          if (remote) {
+            const incoming = validate(remote.data);
+            if (typeof remote.version !== 'string' || typeof remote.owner !== 'string') throw Error();
+            if (base && remote.owner !== base.owner) {
+              writeLocal(data,false,null);
+              return report('雲端帳號或資料來源已變更，已停止同步。請確認帳號後再連線。',true);
+            }
+            if (JSON.stringify(incoming.hubs) === JSON.stringify(data.hubs) && incoming.preferred === data.preferred) {
+              writeLocal(data,true,{owner:remote.owner,version:remote.version,local});
+              return report('出發點已同步。');
+            }
+            if (remote.version !== base?.version) {
+              const clean = base?.local === local;
+              if (!manual && !clean) return report('本機與雲端都有變更，請點「連線並同步」選擇版本。',true);
+              if (!manual || confirm('雲端有 ' + incoming.hubs.length + ' 個起點。要用雲端設定取代本機資料並套用預設起點嗎？')) {
+                applyData(incoming,incoming.preferred,true,{owner:remote.owner,version:remote.version,local:JSON.stringify({hubs:incoming.hubs,preferred:incoming.preferred})});
+                return report('已套用雲端出發點。');
+              }
+              if (!confirm('改用本機設定覆蓋雲端？取消會保留兩邊的資料。')) return report('已取消，未同步。');
+            }
+          } else if (!manual || !confirm('要將住家地址與出發點儲存到此 Google 帳號的 Apps Script 使用者空間嗎？')) {
+            return report('尚未上傳。請點「連線並同步」建立雲端資料。',!manual);
+          }
+          const result = await rpc('saveRideHubs',local,remote?.version || null);
+          if (result === 'conflict') return report('其他裝置剛更新了設定，請重新同步。',true);
+          if (result === 'full') return report('超出雲端容量，請匯出設定檔備份。',true);
+          const saved = JSON.parse(result);
+          writeLocal(data,true,{owner:saved.owner,version:saved.version,local});
+          report('出發點已同步。');
+        } catch { report('同步失敗，請檢查網路、登入帳號與 Apps Script 部署後重試。',true); }
+        finally { busy=false; controls.forEach(button=>button.disabled=false); }
+      }
+      if (cloud) {
+        el('hub-cloud').hidden=false;
+        el('hub-disconnect').hidden=!connected;
+        el('hub-connect').onclick=()=>sync(true);
+        el('hub-disconnect').onclick=()=>{
+          try {
+            writeLocal(snapshot(),false,null);
+            report('已停止此裝置的同步，雲端資料仍保留。');
+          } catch { report('無法儲存同步偏好。',true); }
+        };
+        if (connected) setTimeout(()=>sync(false),0);
+      }
+      el('hub-form').onsubmit = event => {
+        event.preventDefault();
+        if (el('hub-search').disabled) return;
+        const key = picker.value === 'new' ? 'saved_' + Date.now() : picker.value;
+        const [lat,lon,ele] = coords.map(field => field.valueAsNumber);
+        const h = {key, name:address.value.trim(), lat,lon,ele};
+        if (!valid(h)) { status.textContent = '請填寫有效地址與座標，地址不可包含尖括號。'; return; }
+        const next = preferred.checked ? key : defaultHubKey === key ? 'home' : defaultHubKey;
+        persist({...PRESET_START_HUBS,[key]:h},next,key);
+      };
+      el('hub-remove').onclick = () => {
+        const key = picker.value;
+        if (!key.startsWith('saved_') || !confirm('確定刪除此出發點並切換至預設起點？')) return;
+        const hubs = {...PRESET_START_HUBS};
+        delete hubs[key];
+        const next = key === defaultHubKey ? 'home' : defaultHubKey;
+        persist(hubs,next,next);
+      };
+    }
 
     function isWuriLocalRoute() {
       const lat = 24.1119, lon = 120.6157;
@@ -5833,6 +6133,7 @@ ${trkptXml}
         state.roundTrip = true;
         const chkRt = document.getElementById('chk-roundtrip');
         if (chkRt) chkRt.checked = true;
+        document.getElementById('btn-geocode-end').disabled = true;
         const inpStart = document.getElementById('input-start');
         const inpEnd = document.getElementById('input-end');
         if (inpStart) inpStart.value = hub.name;
@@ -6115,7 +6416,7 @@ ${trkptXml}
       });
 
       document.getElementById('btn-generate').addEventListener('click', async () => {
-        const startText = document.getElementById('input-start').value.trim() || '桃園市平鎮區金陵路三段150巷';
+        const startText = document.getElementById('input-start').value.trim() || PRESET_START_HUBS[defaultHubKey].name;
         const endText = document.getElementById('input-end').value.trim() || startText;
         if (startText !== state.start.name) {
           await geocodeAddress(startText, true, false);
@@ -6143,7 +6444,8 @@ ${trkptXml}
 
       // Reset defaults cleanly without race conditions
       document.getElementById('btn-reset-defaults').addEventListener('click', () => {
-        state.start = { name: '桃園市平鎮區金陵路三段150巷', lat: 24.9262, lon: 121.2275, ele: 135 };
+        state.start = { ...PRESET_START_HUBS[defaultHubKey] };
+        document.getElementById('select-preset-start').value = defaultHubKey;
         state.end = { ...state.start };
         state.roundTrip = true;
         state.targetDiff = 'moderate';
@@ -6169,7 +6471,7 @@ ${trkptXml}
         });
         updateCoordLabels();
         applyDistanceRange(50, 75, true);
-        showToast('已恢復預設設定（金陵路3段150巷出發・50–75 km）', 'info');
+        showToast('已恢復預設設定（已儲存的預設起點・50–75 km）', 'info');
       });
 
       // Spot list delegation
@@ -7001,6 +7303,7 @@ ${trkptXml}
         return;
       }
       window.__tgpxBooted = true;
+      initHubEditor();
       const startTimeEl = document.getElementById('input-starttime');
       if (startTimeEl) startTimeEl.value = state.startTime;
       renderWeather(DEFAULT_WEATHER);
