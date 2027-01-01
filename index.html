@@ -386,14 +386,13 @@
         <!-- Interactive Map -->
         <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-        <span id="app-author-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-          <i data-lucide="user" class="w-3.5 h-3.5"></i>
-          作者：渠渠大叔
-        </span>
-        <span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.3 · 2026/12/08 15:19</span>
-        <span id="header-garmin-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="app-author-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                作者：渠渠大叔
+              </span>
+              <span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.3 · 2026/12/08 15:19</span>
+            </div>
             <div class="flex items-center gap-1.5 text-xs flex-wrap">
               <button type="button" id="btn-save-favorite" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
                 <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
@@ -1341,15 +1340,6 @@
       dynamicRouteSpots = [...dynamicRouteSpots, ...balanced.filter(s => !existingIds.has(s.id))].slice(0, 260);
     }
 
-    // Automatic community-weighted scoring (0–100): 60% Google Rating + 25% Review Volume + 15% Cycling Community Buzz
-    function computeSpotScore(s) {
-      const rScore = ((s.rating || 4.0) / 5.0) * 60;
-      const revScore = Math.min(25, (Math.log10(Math.max(10, s.reviews || 100)) / 4.5) * 25);
-      const socScore = s.socialScore || 10;
-      return Math.round(rScore + revScore + socScore);
-    }
-    SPOTS_DB.forEach(s => { s.score = computeSpotScore(s); });
-    TAIWAN_CORRIDOR_SPOTS.forEach(s => { s.score = computeSpotScore(s); });
     const PRESET_ROUTES = {
       30: {
         easy: ['longtan_pond', 'sankeng_old', 'sankeng_eco'],
@@ -6568,13 +6558,19 @@ ${trkptXml}
       if (window.lucide) lucide.createIcons();
     }
 
+    let appBooted = false;
+    function bootAppOnce(retryCount = 0) {
+      if (appBooted) return;
+      appBooted = true;
+      bootApp(retryCount);
+    }
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => bootApp(0));
+      document.addEventListener('DOMContentLoaded', () => bootAppOnce(0), { once: true });
     } else {
       // Google Apps Script HtmlService injects HTML after DOMContentLoaded has already fired
-      setTimeout(() => bootApp(0), 0);
+      setTimeout(() => bootAppOnce(0), 0);
     }
-    window.addEventListener('load', () => bootApp(0));
   </script>
 </body>
 </html>
