@@ -197,6 +197,39 @@
         <i data-lucide="shirt" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
         <span id="weather-advice-text">載入騎乘穿搭與補水建議中...</span>
       </div>
+
+      <!-- Headwind / Tailwind & Clockwise vs. Counterclockwise Analysis -->
+      <div id="wind-direction-panel" class="mt-3 px-3.5 py-3 rounded-xl bg-sky-50/70 border border-sky-200/80 text-xs text-slate-800 space-y-2 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1 font-bold text-sky-900">
+              <i data-lucide="compass" class="w-4 h-4 text-sky-600"></i>
+              順逆風方向分析
+            </span>
+            <span id="wind-current-dir-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white border border-sky-200 text-sky-800">計算中</span>
+            <span id="wind-dominant-label" class="text-[11px] text-slate-600"></span>
+          </div>
+          <button id="btn-flip-loop-dir" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+            <span id="btn-flip-loop-dir-text">切換為逆時針</span>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="w-full h-2 rounded-full overflow-hidden bg-slate-200 flex">
+            <div id="wind-bar-tail" class="h-full bg-emerald-500 transition-all duration-300" style="width: 33%"></div>
+            <div id="wind-bar-cross" class="h-full bg-amber-400 transition-all duration-300" style="width: 34%"></div>
+            <div id="wind-bar-head" class="h-full bg-rose-500 transition-all duration-300" style="width: 33%"></div>
+          </div>
+          <div id="wind-breakdown-labels" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-600">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div id="wind-direction-advice" class="text-[11px] leading-relaxed text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-sky-100">
+          計算順時針與逆時針風阻差異中...
+        </div>
+      </div>
     </section>
 
     <!-- Main 2-Column Workspace -->
@@ -1615,6 +1648,7 @@
       start: { name: '桃園市平鎮區金陵路三段150巷', lat: 24.9262, lon: 121.2275, ele: 135 },
       end: { name: '桃園市平鎮區金陵路三段150巷', lat: 24.9262, lon: 121.2275, ele: 135 },
       roundTrip: true,
+      loopDirection: 'cw', // 'cw' (順時針) or 'ccw' (逆時針)
       targetDistMin: 50,
       targetDistMax: 75,
       targetDistKm: 63,
@@ -1781,7 +1815,11 @@
             const hFeel = Math.round(hourly.apparent_temperature?.[hIdx] ?? hTemp);
             const hPop = Math.round(hourly.precipitation_probability?.[hIdx] ?? daily?.precipitation_probability_max?.[1] ?? 0);
             const hWind = Math.round(hourly.wind_speed_10m?.[hIdx] ?? daily?.wind_speed_10m_max?.[1] ?? 10);
+            const hWindDir = Number.isFinite(hourly.wind_direction_10m?.[hIdx])
+              ? Math.round(hourly.wind_direction_10m[hIdx])
+              : (Number.isFinite(daily?.wind_direction_10m_dominant?.[1]) ? Math.round(daily.wind_direction_10m_dominant[1]) : parseWindDirDeg(fb));
             const hCode = hourly.weather_code?.[hIdx] ?? daily?.weather_code?.[1] ?? 1;
+            const dirName = degToCompassZh(hWindDir);
             return {
               name: d.name,
               lat: d.lat,
@@ -1793,15 +1831,17 @@
               tMax: Math.round(daily?.temperature_2m_max?.[1] ?? hTemp),
               pop: hPop,
               windKmh: hWind,
-              wind: `風速 ${hWind} km/h`,
+              windDirDeg: hWindDir,
+              wind: `${dirName} ${hWind} km/h`,
               feel: `${hFeel}°C`
             };
           }
-          if (!daily) return { ...fb, name: d.name, hourLabel: `${passStr} 經過` };
+          if (!daily) return { ...fb, name: d.name, hourLabel: `${passStr} 經過`, windDirDeg: parseWindDirDeg(fb) };
           const tMin = Math.round(daily.temperature_2m_min[1]);
           const tMax = Math.round(daily.temperature_2m_max[1]);
           const pop = Math.round(daily.precipitation_probability_max[1] ?? 0);
           const wind = Math.round(daily.wind_speed_10m_max[1] ?? 10);
+          const dWindDir = Number.isFinite(daily.wind_direction_10m_dominant?.[1]) ? Math.round(daily.wind_direction_10m_dominant[1]) : parseWindDirDeg(fb);
           return {
             name: d.name,
             lat: d.lat,
@@ -1812,11 +1852,240 @@
             tMax,
             pop,
             windKmh: wind,
-            wind: `最大風速 ${wind} km/h`,
+            windDirDeg: dWindDir,
+            wind: `${degToCompassZh(dWindDir)} 最大 ${wind} km/h`,
             feel: `${tMin}–${tMax + 1}°C`
           };
         })
       };
+    }
+
+    function degToCompassZh(deg) {
+      if (!Number.isFinite(deg)) return '偏北風';
+      const dirs = ['北風', '東北風', '東風', '東南風', '南風', '西南風', '西風', '西北風'];
+      const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+      return dirs[idx];
+    }
+
+    function parseWindDirDeg(d) {
+      if (d && Number.isFinite(d.windDirDeg)) return d.windDirDeg;
+      const s = String(d?.wind || '');
+      // Prefer the latter direction when string contains "轉" (e.g. "偏南轉東北風")
+      const target = s.includes('轉') ? s.split('轉').pop() : s;
+      if (target.includes('東北')) return 45;
+      if (target.includes('東南')) return 135;
+      if (target.includes('西南')) return 225;
+      if (target.includes('西北')) return 315;
+      if (target.includes('北')) return 0;
+      if (target.includes('東')) return 90;
+      if (target.includes('南')) return 180;
+      if (target.includes('西')) return 270;
+      return 30;
+    }
+
+    function bearingDeg(lat1, lon1, lat2, lon2) {
+      const toRad = Math.PI / 180;
+      const φ1 = lat1 * toRad, φ2 = lat2 * toRad;
+      const Δλ = (lon2 - lon1) * toRad;
+      const y = Math.sin(Δλ) * Math.cos(φ2);
+      const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function getAnchorWindAtFrac(districts, frac) {
+      const list = (districts && districts.length) ? districts : DEFAULT_WEATHER.districts;
+      const f = Math.max(0, Math.min(1, frac));
+      if (list.length === 1) {
+        return { kmh: Math.max(6, getWindSpeedKmh(list[0]) || 10), dirDeg: parseWindDirDeg(list[0]) };
+      }
+      const pos = f * (list.length - 1);
+      const i0 = Math.min(list.length - 2, Math.floor(pos));
+      const i1 = i0 + 1;
+      const t = pos - i0;
+      const s0 = Math.max(6, getWindSpeedKmh(list[i0]) || 10);
+      const s1 = Math.max(6, getWindSpeedKmh(list[i1]) || 10);
+      const d0 = parseWindDirDeg(list[i0]) * Math.PI / 180;
+      const d1 = parseWindDirDeg(list[i1]) * Math.PI / 180;
+      const vx = Math.cos(d0) * (1 - t) + Math.cos(d1) * t;
+      const vy = Math.sin(d0) * (1 - t) + Math.sin(d1) * t;
+      const dirDeg = (Math.atan2(vy, vx) * 180 / Math.PI + 360) % 360;
+      return { kmh: s0 * (1 - t) + s1 * t, dirDeg };
+    }
+
+    function evaluateTrackWind(pts, districts) {
+      let totalKm = 0, headKm = 0, tailKm = 0, crossKm = 0;
+      let firstHead = 0, firstTail = 0, secondHead = 0, secondTail = 0;
+      let climbHeadWork = 0, hourlyWindWork = 0;
+      let speedWeightedSum = 0;
+      const fullDist = pts.length > 1 ? Math.max(0.1, pts[pts.length - 1].distKm || haversineKm(pts[0].lat, pts[0].lon, pts[pts.length - 1].lat, pts[pts.length - 1].lon)) : 0.1;
+
+      let accumKm = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const ds = haversineKm(a.lat, a.lon, b.lat, b.lon);
+        if (ds < 0.005) continue;
+        const midFrac = Math.min(1, (accumKm + ds * 0.5) / fullDist);
+        const w = getAnchorWindAtFrac(districts, midFrac);
+        const travelDeg = bearingDeg(a.lat, a.lon, b.lat, b.lon);
+        // windDirDeg is meteorological "blowing FROM"; diff=0 means riding directly INTO wind (headwind)
+        const diffRad = (travelDeg - w.dirDeg) * Math.PI / 180;
+        const cosA = Math.cos(diffRad); // +1 headwind, -1 tailwind
+
+        totalKm += ds;
+        speedWeightedSum += w.kmh * ds;
+        if (cosA >= 0.5) {
+          headKm += ds;
+          if (midFrac < 0.5) firstHead += ds; else secondHead += ds;
+        } else if (cosA <= -0.5) {
+          tailKm += ds;
+          if (midFrac < 0.5) firstTail += ds; else secondTail += ds;
+        } else {
+          crossKm += ds;
+        }
+
+        const de = (Number(b.ele) || 0) - (Number(a.ele) || 0);
+        const gradePct = ds > 0 ? (de / (ds * 1000)) * 100 : 0;
+        if (gradePct >= 2.5 && cosA > 0.25) {
+          climbHeadWork += ds * w.kmh * cosA * (1 + Math.min(gradePct, 12) / 10);
+        }
+        // Positive = harder (headwind weighted by hourly wind speed); negative = easier (tailwind)
+        hourlyWindWork += ds * w.kmh * cosA;
+        accumKm += ds;
+      }
+
+      const safeTot = Math.max(0.1, totalKm);
+      const returnTailBonus = (secondTail - secondHead) - (firstTail - firstHead); // >0 means headwind outbound, tailwind return!
+      // Higher comfortScore = better riding experience
+      const comfortScore = returnTailBonus * 2.2 - (climbHeadWork / 18) - (hourlyWindWork / 25);
+
+      return {
+        totalKm,
+        avgWindKmh: Math.round(speedWeightedSum / safeTot),
+        headPct: Math.round((headKm / safeTot) * 100),
+        tailPct: Math.round((tailKm / safeTot) * 100),
+        crossPct: Math.max(0, 100 - Math.round((headKm / safeTot) * 100) - Math.round((tailKm / safeTot) * 100)),
+        headKm: Number(headKm.toFixed(1)),
+        tailKm: Number(tailKm.toFixed(1)),
+        crossKm: Number(crossKm.toFixed(1)),
+        firstHead: Number(firstHead.toFixed(1)),
+        secondTail: Number(secondTail.toFixed(1)),
+        secondHead: Number(secondHead.toFixed(1)),
+        climbHeadWork,
+        hourlyWindWork,
+        comfortScore
+      };
+    }
+
+    function detectTrackLoopOrientation(pts) {
+      if (!pts || pts.length < 4) return 'cw';
+      let signedArea = 0;
+      const step = Math.max(1, Math.floor(pts.length / 200));
+      const sampled = [];
+      for (let i = 0; i < pts.length; i += step) sampled.push(pts[i]);
+      for (let i = 0; i < sampled.length; i++) {
+        const a = sampled[i];
+        const b = sampled[(i + 1) % sampled.length];
+        signedArea += (a.lon * b.lat - b.lon * a.lat);
+      }
+      return signedArea > 0 ? 'ccw' : 'cw';
+    }
+
+    function renderWindDirectionAnalysis() {
+      const panel = document.getElementById('wind-direction-panel');
+      if (!panel) return;
+      const pts = state.trackPoints;
+      const districts = state.lastWeatherDistricts || DEFAULT_WEATHER.districts;
+      if (!pts || pts.length < 4) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+
+      const cur = evaluateTrackWind(pts, districts);
+      const midWind = getAnchorWindAtFrac(districts, 0.5);
+      const domDir = degToCompassZh(midWind.dirDeg);
+      const isLoop = state.roundTrip || haversineKm(state.start.lat, state.start.lon, state.end.lat, state.end.lon) < 2.0;
+
+      document.getElementById('wind-bar-tail').style.width = `${cur.tailPct}%`;
+      document.getElementById('wind-bar-cross').style.width = `${cur.crossPct}%`;
+      document.getElementById('wind-bar-head').style.width = `${cur.headPct}%`;
+      document.getElementById('wind-dominant-label').textContent = `主風向：${domDir}・均風約 ${cur.avgWindKmh} km/h`;
+      document.getElementById('wind-breakdown-labels').innerHTML = `
+        <span class="inline-flex items-center gap-1 font-semibold text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>順風 ${cur.tailPct}%（${cur.tailKm} km）</span>
+        <span class="inline-flex items-center gap-1 font-semibold text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-400"></span>側風 ${cur.crossPct}%（${cur.crossKm} km）</span>
+        <span class="inline-flex items-center gap-1 font-semibold text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>逆風 ${cur.headPct}%（${cur.headKm} km）</span>
+      `;
+
+      const dirBadge = document.getElementById('wind-current-dir-badge');
+      const flipBtn = document.getElementById('btn-flip-loop-dir');
+      const flipBtnText = document.getElementById('btn-flip-loop-dir-text');
+      const adviceEl = document.getElementById('wind-direction-advice');
+
+      if (!isLoop) {
+        dirBadge.textContent = '單程 A→B';
+        flipBtn.classList.add('hidden');
+        if (cur.tailPct >= 45) {
+          adviceEl.innerHTML = `<strong class="text-emerald-700">🟢 順風優勢路線</strong>：全程約 ${cur.tailPct}% 吹${domDir}順風，巡航省力、適合拉高均速享受推背感。`;
+        } else if (cur.headPct >= 45) {
+          adviceEl.innerHTML = `<strong class="text-rose-700">🔴 逆風偏多提醒</strong>：全程約 ${cur.headPct}% 頂${domDir}逆風，建議前半段保留體力、採低風阻姿勢或與車友輪車分擔風阻。`;
+        } else {
+          adviceEl.innerHTML = `<strong class="text-amber-700">🟡 側風／綜合風向</strong>：沿線以${domDir}側風為主（${cur.crossPct}%），行經開闊路面或橋梁請抓穩把手留意陣風。`;
+        }
+        return;
+      }
+
+      const curOrient = detectTrackLoopOrientation(pts);
+      const curLabel = curOrient === 'cw' ? '順時針' : '逆時針';
+      const oppLabel = curOrient === 'cw' ? '逆時針' : '順時針';
+      dirBadge.textContent = `目前：${curLabel}`;
+
+      // Simulate reversed track using same hourly passage wind anchors
+      const revPts = [...pts].reverse().map((p, idx, arr) => ({
+        ...p,
+        distKm: idx === 0 ? 0 : (pts[pts.length - 1].distKm - p.distKm)
+      }));
+      const rev = evaluateTrackWind(revPts, districts);
+
+      flipBtn.classList.remove('hidden');
+      const scoreDiff = rev.comfortScore - cur.comfortScore;
+
+      if (cur.avgWindKmh < 8) {
+        flipBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition';
+        flipBtnText.textContent = `改騎${oppLabel}`;
+        adviceEl.innerHTML = `<strong class="text-emerald-700">🍃 微風舒適</strong>：沿線風速偏輕（約 ${cur.avgWindKmh} km/h），順時針或逆時針體感差異不大，維持目前<strong>${curLabel}</strong>（右轉為主較安全）即可。`;
+      } else if (scoreDiff > 2.5) {
+        flipBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition';
+        flipBtnText.textContent = `建議切換為${oppLabel}`;
+        const reasons = [];
+        if (rev.secondTail > cur.secondTail + 1.5) reasons.push(`回程順風多 ${(rev.secondTail - cur.secondTail).toFixed(1)} km（去程頂風、回程順風回家更省力）`);
+        if (rev.climbHeadWork + 15 < cur.climbHeadWork) reasons.push('爬坡段可避開較多逆風');
+        if (rev.hourlyWindWork + 20 < cur.hourlyWindWork) reasons.push('避開風勢較強時段頂風');
+        const reasonStr = reasons.length ? reasons.join('，且') : '後半段順風比例較高、體感更省力';
+        adviceEl.innerHTML = `<strong class="text-sky-800">💡 建議改騎「${oppLabel}」</strong>：明日吹${domDir}，改採${oppLabel}可${reasonStr}。`;
+      } else {
+        flipBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition';
+        flipBtnText.textContent = `改騎${oppLabel}`;
+        const bonusNote = cur.secondTail > cur.secondHead + 1
+          ? `前半段頂風、回程享有 ${cur.secondTail} km 順風輕鬆回家`
+          : '爬坡與後半段抗風表現較佳';
+        adviceEl.innerHTML = `<strong class="text-emerald-700">✅ 目前「${curLabel}」為較佳抗風方向</strong>：明日吹${domDir}，${bonusNote}${curOrient === 'cw' ? '，且順時針以右轉為主更安全' : ''}。`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function flipLoopDirection() {
+      const enabledCount = state.activeSpots.filter(s => s.enabled).length;
+      if (enabledCount < 2) {
+        showToast('需要至少 2 個停靠點才能反轉環線方向', 'warning');
+        return;
+      }
+      const curOrient = detectTrackLoopOrientation(state.trackPoints);
+      state.loopDirection = curOrient === 'cw' ? 'ccw' : 'cw';
+      state.activeSpots = [...state.activeSpots].reverse();
+      renderSpotList();
+      const targetLabel = state.loopDirection === 'ccw' ? '逆時針' : '順時針';
+      showToast(`已切換為「${targetLabel}」方向，正在重新計算路線與坡度...`, 'info');
+      await generateRoute(false);
     }
 
     function getWindSpeedKmh(d) {
@@ -1892,6 +2161,7 @@
         adviceEl.textContent = `明日 ${state.startTime || '06:30'} 出發沿線（${areaNames}）時段降雨機率 ${maxPop}%、氣溫 ${minT === maxT ? minT : `${minT}–${maxT}`}°C。${tempAdvice}${climbNote}`;
       }
       if (typeof renderWindMarkersOnMap === 'function') renderWindMarkersOnMap();
+      if (typeof renderWindDirectionAnalysis === 'function') renderWindDirectionAnalysis();
     }
 
     async function refreshLiveWeather(silent = false) {
@@ -1901,7 +2171,7 @@
       try {
         const lats = anchors.map(d => d.lat.toFixed(4)).join(',');
         const lons = anchors.map(d => d.lon.toFixed(4)).join(',');
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,weather_code&timezone=Asia%2FTaipei&forecast_days=2`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,wind_direction_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,weather_code&timezone=Asia%2FTaipei&forecast_days=2`;
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), 6000);
         const res = await fetch(url, { signal: ctrl.signal });
@@ -3823,7 +4093,9 @@
         const b = poly[(i + 1) % poly.length];
         signedArea += (a.lon * b.lat - b.lon * a.lat);
       }
-      // In (lon, lat): signedArea > 0 is counter-clockwise (left-turn heavy); reverse to clockwise (right-turn dominant)
+      // In (lon, lat): signedArea > 0 is counter-clockwise; orient to match state.loopDirection ('cw' default or 'ccw')
+      const wantCcw = state.loopDirection === 'ccw';
+      if (wantCcw) return signedArea < 0 ? [...ordered].reverse() : ordered;
       return signedArea > 0 ? [...ordered].reverse() : ordered;
     }
 
@@ -4663,6 +4935,7 @@ ${trkptXml}
 
       renderMap(waypoints);
       renderElevationChart();
+      renderWindDirectionAnalysis();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -5965,6 +6238,8 @@ ${trkptXml}
         renderSpotList();
         showToast('已依 2-opt 演算法重排為最順路不折返順序，請按重算 GPX 套用', 'success');
       });
+
+      document.getElementById('btn-flip-loop-dir')?.addEventListener('click', flipLoopDirection);
 
       document.getElementById('btn-add-spot').addEventListener('click', () => {
         const sel = document.getElementById('select-add-spot');
