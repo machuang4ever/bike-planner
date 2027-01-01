@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#163e60" />
   <title>好騎地圖｜公路車路線 GPX 產生器</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -37,6 +38,83 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    :root { --indigo:#163e60; --tea:#146b63; --paper:#f6f3eb }
+    html { scroll-padding-top:112px }
+    body.min-h-screen { background:var(--paper); color:var(--indigo) }
+    body header.sticky { background:var(--indigo); border:0; padding-top:env(safe-area-inset-top); overflow:hidden }
+    header::after { content:""; display:block; height:4px; background:repeating-linear-gradient(120deg,#df6456 0 8px,#ffcb83 8px 12px,#fff4de 12px 16px,#559d93 16px 28px,var(--indigo) 28px 32px) }
+    header>div:first-child { position:relative; min-height:96px; flex-wrap:nowrap }
+    header .seal { background:#c44739; border:2px solid #ffdfad; color:#fff8df; padding:7px; border-radius:14px; transform:rotate(-5deg) }
+    .seal svg { width:32px; height:32px }
+    header h1 { font: bold 29px/1.25 "Songti TC","PMingLiU",serif; letter-spacing:.14em }
+    header p { font-size:12px; color:#d0e7ed; margin-top:4px }
+    header .hills { position:absolute; bottom:0; left:24%; width:40%; height:auto; pointer-events:none }
+    header>div>div:last-child { position:relative }
+    #header-garmin-badge,.shortcuts { display:none }
+    header button[id] { min-height:42px; color:white; background:#163e60eb; border-color:#ffffff55; font-size:13px }
+    header button[id]:hover { background:#356587 }
+    main section.bg-white,#ride>div { border-color:#deded4; box-shadow:0 3px 10px #213f4f09 }
+    main h2[class] { color:var(--indigo); font-size:16px }
+    main h2>svg { color:var(--tea); width:19px; height:19px; flex:none }
+    main .text-slate-400 { color:#617184 }
+    main .text-slate-900 { color:var(--indigo) }
+    main .bg-slate-900,#btn-generate { background:var(--indigo) }
+    #btn-generate { min-height:48px; font-size:16px; letter-spacing:.08em }
+    #btn-generate:hover { background:var(--tea) }
+    main input, main select, main .grid>* { min-width:0 }
+    input[type=checkbox] { accent-color:var(--tea) }
+    :focus-visible { outline:3px solid #c97627; outline-offset:2px }
+    #map { height:clamp(370px,50vh,600px)!important }
+    #map-loading-overlay { z-index:10 }
+    #map-loading-overlay>div { max-width:94% }
+    [id^=modal-]>div:first-child { max-height:88dvh; overflow-y:auto; overscroll-behavior:contain }
+    @media(max-width:1023px) {
+      html { scroll-padding-top:12px; scroll-padding-bottom:90px }
+      body header.sticky { position:relative }
+      header>div:first-child { min-height:76px }
+      header .hills { left:19%; width:45% }
+      body.min-h-screen { padding:0 env(safe-area-inset-right) calc(74px + env(safe-area-inset-bottom)) env(safe-area-inset-left) }
+      body .shortcuts { display:flex; position:fixed; bottom:0; left:0; right:0; z-index:35; background:#fffef9; box-shadow:0 -3px 18px #163e601a; padding:4px env(safe-area-inset-right) calc(4px + env(safe-area-inset-bottom)) env(safe-area-inset-left) }
+      .shortcuts a { flex:1; display:grid; justify-items:center; gap:3px; padding:6px; font-size:12px; font-weight:600 }
+      .shortcuts svg { width:21px; height:21px }
+      .shortcuts a:active,.shortcuts a:focus { color:var(--tea); background:#e5f2eb; border-radius:12px }
+      body:has(input:focus) .shortcuts { display:none }
+      body input:not([type=checkbox]), body select, body textarea { font-size:16px; min-height:44px }
+      main button, [id^=modal-] button { min-height:44px; touch-action:manipulation }
+      main label:has(input[type=checkbox]) { min-height:40px }
+      #map { height:clamp(275px,48svh,460px)!important }
+    }
+    @media(max-width:767px) {
+      header>div:first-child { padding:10px 12px; gap:4px }
+      header h1 { font-size:23px }
+      header p { font-size:10px }
+      header .seal { padding:4px; border-radius:10px }
+      .seal svg { width:25px; height:25px }
+      header .hills { width:214px; left:50%; transform:translateX(-50%); opacity:.95 }
+      header>div:first-child { padding-bottom:32px }
+      #elevationChart { max-width:100% }
+      section:has(#elevationChart)>div:first-child { flex-wrap:wrap; gap:8px }
+      [id^=btn-elev-zoom] { min-width:44px }
+      #ride+section>div:first-child { padding:8px }
+      #ride+section button { padding-inline:8px }
+      header>div>div:first-child>div { z-index:1 }
+      header>div>div:last-child { gap:3px }
+      header button[id] { width:44px; height:44px; justify-content:center; padding:0 }
+      header button span { display:none }
+      header button svg { width:19px; height:19px }
+      body main.max-w-7xl { padding:12px }
+      main section.bg-white:not(.overflow-hidden) { padding:14px }
+      main>section:first-child>div:first-child>div { flex-wrap:wrap; gap:6px }
+      main>section:first-child>div:first-child { gap:0; margin-bottom:5px }
+      main>section:first-child>div:first-child>div:last-child { width:100%; justify-content:space-between }
+      #weather-cards { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:8px }
+      #weather-cards>div { flex:none; width:93%; scroll-snap-align:start; padding:10px; gap:5px }
+      #weather-cards>div:last-child { scroll-snap-align:end }
+      #spots .flex.justify-between,#favorites-section .flex.justify-between,#export .flex.justify-between { flex-wrap:wrap; gap:6px }
+      #ride>div { padding:12px }
+      #toast-container { top:calc(10px + env(safe-area-inset-top)); max-width:92vw }
+    }
+    @media(max-width:359px) { header .seal { display:none } }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -47,37 +125,47 @@
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
-          <i data-lucide="bike" class="w-5 h-5"></i>
-        </div>
+        <div class="seal"><i data-lucide="bike"></i></div>
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight">好騎地圖</h1>
-            <span id="app-author-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-              <i data-lucide="user" class="w-3 h-3"></i>
-              作者：渠渠大叔
-            </span>
-            <span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.3.6 · 2027/01/01 17:21</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5">公路車路線 GPX 產生器・賞景爬坡咖啡補給・Garmin Connect 驗證匯出</p>
+          <h1>好騎地圖</h1>
+          <p>公路車路線規劃・GPX 匯出</p>
         </div>
+        <svg class="hills" aria-hidden="true" width="520" height="96" viewBox="0 0 520 96">
+          <defs>
+            <g id="tung">
+              <path id="petal" d="M0 0C-17-15-5-24 1-21Q14-22 0 0" fill="#fffaf0"/>
+              <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+              <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+              <circle r="5" fill="#d76054"/><circle r="3" fill="#ffcb69"/>
+            </g>
+          </defs>
+          <circle cx="282" cy="42" r="23" fill="#ffb76b"/>
+          <path fill="#43769a" d="M0 96L135 37Q150 30 190 54L230 41Q244 37 282 58L375 24L520 96"/>
+          <path fill="#408886" d="M0 96Q113 30 178 64T342 55T520 96"/>
+          <path fill="#235875" d="M0 96Q62 48 160 85Q275 35 382 79L462 55L520 96"/>
+          <path fill="none" stroke="#96c8ba" d="M110 96Q240 40 372 82M133 96Q240 49 363 85M161 96Q240 58 351 88M192 96Q240 70 331 91"/>
+          <path fill="#85b69d" d="M399 87Q391 45 344 53Q359 83 399 87M402 80Q412 24 462 34Q454 70 402 80M72 87Q30 82 25 57Q56 54 72 87"/>
+          <use href="#tung" transform="translate(393 57) rotate(20) scale(1.27)"/>
+          <use href="#tung" transform="translate(432 80) rotate(-9) scale(.8)"/>
+          <use href="#tung" transform="translate(80 69) rotate(26) scale(.85)"/>
+        </svg>
       </div>
       <div class="flex items-center gap-2">
         <span id="header-garmin-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
           Garmin GPX 1.1 就緒
         </span>
-        <button id="btn-scroll-favorites" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition">
+        <button id="btn-scroll-favorites" aria-label="收藏匣" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition">
           <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
           <span>收藏匣 (<span id="header-fav-count">0</span>)</span>
         </button>
-        <button id="btn-open-icu" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition">
+        <button id="btn-open-icu" aria-label="Intervals.icu" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition">
           <i data-lucide="activity" class="w-3.5 h-3.5"></i>
           <span id="header-icu-label">Intervals.icu</span>
         </button>
-        <button id="btn-open-guide" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        <button id="btn-open-guide" aria-label="匯入教學" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
           <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
-          匯入教學
+          <span>匯入教學</span>
         </button>
       </div>
     </div>
@@ -89,8 +177,8 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div class="flex items-center gap-2">
           <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
-          <h2 class="text-sm font-bold text-slate-800">明日騎乘天氣預報（<span id="weather-date-label">2026-12-03 週四</span>）</h2>
-          <span id="weather-source-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-medium">中央氣象署基準</span>
+          <h2 class="text-sm font-bold text-slate-800">騎乘天氣（<span id="weather-date-label">2026-12-03 週四</span>）</h2>
+          <span id="weather-source-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-medium">範例資料・非即時預報</span>
         </div>
         <div class="flex items-center gap-3 text-xs text-slate-500">
           <span>日出 06:24・日沒 17:06</span>
@@ -116,7 +204,7 @@
       <!-- Left Column: Controls & Scenic Spot Editor (5 cols) -->
       <div class="lg:col-span-5 space-y-5">
         <!-- Route Parameters Card -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <section id="plan" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-600"></i>
@@ -257,7 +345,7 @@
         </section>
 
         <!-- Scenic Spots List (Editable!) -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <section id="spots" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -352,7 +440,7 @@
       <!-- Right Column: Telemetry, Map, Elevation Profile & Garmin GPX Export (7 cols) -->
       <div class="lg:col-span-7 space-y-5">
         <!-- Route Summary KPIs -->
-        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section id="ride" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="text-xs text-slate-500 font-medium">實際路線距離</div>
             <div class="mt-1 flex items-baseline gap-1">
@@ -456,7 +544,7 @@
         </section>
 
         <!-- Garmin Connect Validation & GPX Export -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <section id="export" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -525,9 +613,16 @@
       </div>
     </div>
   </main>
+  <nav class="shortcuts" aria-label="騎乘工具">
+    <a href="#plan"><i data-lucide="sliders-horizontal"></i>規劃</a>
+    <a href="#spots"><i data-lucide="map-pin"></i>景點</a>
+    <a href="#ride"><i data-lucide="map"></i>地圖</a>
+    <a href="#export"><i data-lucide="download"></i>匯出</a>
+  </nav>
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.3.6 · 2027/01/01 17:21</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -617,7 +712,7 @@
     // =========================================================================
     const DEFAULT_WEATHER = {
       dateLabel: '2026-12-03 週四',
-      source: '中央氣象署基準',
+      source: '範例資料・非即時預報',
       districts: [
         { name: '平鎮區', lat: 24.9262, lon: 121.2275, cond: '晴時多雲', tMin: 18, tMax: 26, pop: 0, wind: '偏北風 2-3 級', feel: '19–28°C', icon: 'sun' },
         { name: '龍潭區', lat: 24.8639, lon: 121.2111, cond: '晴時多雲', tMin: 18, tMax: 26, pop: 0, wind: '偏南轉東北風 ≤2 級', feel: '18–28°C', icon: 'sun' },
@@ -1832,7 +1927,7 @@
           ...DEFAULT_WEATHER,
           districts: anchors.map((a, idx) => ({ ...(DEFAULT_WEATHER.districts[idx] || DEFAULT_WEATHER.districts[0]), name: a.name }))
         });
-        if (!silent) showToast('已載入沿線基準天氣預報', 'info');
+        if (!silent) showToast('無法取得預報，目前顯示範例資料', 'info');
       } finally {
         btn.disabled = false;
       }
