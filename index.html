@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>桃園公路車路線 GPX 產生器｜平鎮・龍潭・大溪</title>
+  <title>好騎地圖｜公路車路線 GPX 產生器</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -52,14 +52,14 @@
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight">桃園公路車路線 GPX 產生器</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">好騎地圖</h1>
             <span id="app-author-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
               <i data-lucide="user" class="w-3 h-3"></i>
               作者：渠渠大叔
             </span>
             <span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.3.6 · 2027/01/01 17:21</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">平鎮金陵路三段150巷出發・龍潭大溪石門山徑・Garmin Connect 驗證匯出</p>
+          <p class="text-xs text-slate-400 mt-0.5">公路車路線 GPX 產生器・賞景爬坡咖啡補給・Garmin Connect 驗證匯出</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -527,7 +527,7 @@
   </main>
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
-    桃園公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
+    好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -4387,7 +4387,7 @@
     // =========================================================================
     function buildAndValidateGpx(waypoints) {
       const diffInfo = classifyDifficulty(state.stats.elevGain);
-      const routeTitle = `桃園公路車_${state.stats.distKm}km_爬昇${state.stats.elevGain}m_${diffInfo.label.split(' ')[0]}`;
+      const routeTitle = `好騎地圖_${state.stats.distKm}km_爬昇${state.stats.elevGain}m_${diffInfo.label.split(' ')[0]}`;
       const pts = state.trackPoints;
 
       let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
@@ -4429,7 +4429,7 @@
       </trkpt>`).join('\n');
 
       const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Taoyuan Road Bike GPX Generator"
+<gpx version="1.1" creator="GoodRide Map (好騎地圖) GPX Generator"
   xmlns="http://www.topografix.com/GPX/1/1"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
@@ -6488,7 +6488,7 @@ ${trkptXml}
 
       function triggerGpxDownload() {
         if (!state.gpxXml) return null;
-        const filename = `taoyuan_roadbike_${state.stats.distKm}km_elev${state.stats.elevGain}m.gpx`;
+        const filename = `goodride_${state.stats.distKm}km_elev${state.stats.elevGain}m.gpx`;
         const blob = new Blob([state.gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -6503,7 +6503,7 @@ ${trkptXml}
 
       async function prepareGpxForGarmin() {
         if (!state.gpxXml) return null;
-        const filename = `taoyuan_roadbike_${state.stats.distKm}km_elev${state.stats.elevGain}m.gpx`;
+        const filename = `goodride_${state.stats.distKm}km_elev${state.stats.elevGain}m.gpx`;
         if (typeof window.showSaveFilePicker === 'function') {
           try {
             const handle = await window.showSaveFilePicker({
