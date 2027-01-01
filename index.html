@@ -711,7 +711,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.4.0 · 2027/01/01 21:28</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.4.1 · 2027/01/01 21:38</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -6592,6 +6592,8 @@ ${trkptXml}
       const FAV_IDB_NAME = 'taoyuan_gpx_db_v1';
       let activeFavoriteId = null;
       let memoryFavoritesCache = null;
+      let goodRideCloudRevision = null;
+      let goodRideCloudSyncTimer = null;
 
       function isGoogleAppsScriptEnv() {
         return typeof google !== 'undefined' && google.script && google.script.run;
@@ -6660,52 +6662,128 @@ ${trkptXml}
         } catch (_) {}
       }
 
-      function syncFavoritesToCloud(list) {
+      function collectGoodRideCloudSnapshot(list) {
+        return {
+          schema: 'goodride.cloud.v1',
+          settings: {
+            start: { ...state.start },
+            end: { ...state.end },
+            roundTrip: Boolean(state.roundTrip),
+            targetDistMin: state.targetDistMin,
+            targetDistMax: state.targetDistMax,
+            targetDiff: state.targetDiff,
+            startTime: state.startTime,
+            speedKmh: state.speedKmh,
+            routeVariant: state.variantIdx,
+            presetStart: document.getElementById('select-preset-start')?.value || 'custom'
+          },
+          favorites: Array.isArray(list) ? list : loadFavoritesFromStorage()
+        };
+      }
+
+      function syncGoodRideCloud(list) {
         if (!isGoogleAppsScriptEnv()) return;
         updateFavSyncStatusUi('☁️ 同步中...', 'sky');
         try {
           google.script.run
-            .withSuccessHandler(() => {
-              updateFavSyncStatusUi('☁️ 已永久存入 Google Drive', 'emerald');
+            .withSuccessHandler((raw) => {
+              try {
+                const envelope = JSON.parse(raw);
+                goodRideCloudRevision = envelope.revision || goodRideCloudRevision;
+                updateFavSyncStatusUi('☁️ 設定與收藏已存入 Google Drive', 'emerald');
+              } catch (_) {
+                updateFavSyncStatusUi('⚠️ 雲端回應格式異常（已存本機）', 'amber');
+              }
             })
             .withFailureHandler(() => {
               updateFavSyncStatusUi('⚠️ 雲端同步失敗（已存本機）', 'amber');
             })
-            .saveFavoritesToDrive(JSON.stringify(list));
-        } catch (_) {}
+            .saveGoodRideCloudState(JSON.stringify(collectGoodRideCloudSnapshot(list)), goodRideCloudRevision);
+        } catch (_) {
+          updateFavSyncStatusUi('⚠️ 無法連線雲端（已存本機）', 'amber');
+        }
+      }
+
+      function scheduleGoodRideCloudSync() {
+        if (!isGoogleAppsScriptEnv()) return;
+        clearTimeout(goodRideCloudSyncTimer);
+        goodRideCloudSyncTimer = setTimeout(() => syncGoodRideCloud(loadFavoritesFromStorage()), 900);
+      }
+
+      function syncFavoritesToCloud(list) {
+        syncGoodRideCloud(list);
+      }
+
+      function applyGoodRideCloudSettings(settings) {
+        if (!settings || typeof settings !== 'object') return;
+        if (Number.isFinite(settings.targetDistMin)) state.targetDistMin = settings.targetDistMin;
+        if (Number.isFinite(settings.targetDistMax)) state.targetDistMax = settings.targetDistMax;
+        if (['easy', 'moderate', 'hard', 'epic', 'seasonal'].includes(settings.targetDiff)) state.targetDiff = settings.targetDiff;
+        if (typeof settings.startTime === 'string') state.startTime = settings.startTime;
+        if (Number.isFinite(settings.speedKmh)) state.speedKmh = settings.speedKmh;
+        if (settings.start?.lat && settings.start?.lon) state.start = { ...settings.start };
+        if (settings.roundTrip) {
+          state.roundTrip = true;
+          state.end = { ...state.start };
+        } else if (settings.end?.lat && settings.end?.lon) {
+          state.roundTrip = false;
+          state.end = { ...settings.end };
+        }
+
+        const minEl = document.getElementById('input-dist-min');
+        const maxEl = document.getElementById('input-dist-max');
+        if (minEl) minEl.value = state.targetDistMin;
+        if (maxEl) maxEl.value = state.targetDistMax;
+        const summaryEl = document.getElementById('dist-range-summary');
+        if (summaryEl) summaryEl.textContent = `${state.targetDistMin} – ${state.targetDistMax} km`;
+        const startEl = document.getElementById('input-start');
+        if (startEl) startEl.value = state.start.name || '';
+        const endEl = document.getElementById('input-end');
+        if (endEl) endEl.value = state.end.name || '';
+        const rtEl = document.getElementById('chk-roundtrip');
+        if (rtEl) rtEl.checked = state.roundTrip;
+        const timeEl = document.getElementById('input-starttime');
+        if (timeEl) timeEl.value = state.startTime;
       }
 
       function hydrateFavsFromCloud() {
         if (!isGoogleAppsScriptEnv()) {
-          updateFavSyncStatusUi('本機瀏覽器儲存（Canvas 更新會重置，部署至固定網址即可雲端永久保存）', 'amber');
+          updateFavSyncStatusUi('本機瀏覽器儲存（部署至固定網址即可雲端永久保存）', 'amber');
           return;
         }
-        updateFavSyncStatusUi('☁️ 正在讀取 Google Drive 收藏...', 'sky');
+        updateFavSyncStatusUi('☁️ 正在讀取雲端設定與收藏...', 'sky');
         try {
           google.script.run
             .withSuccessHandler((rawJson) => {
               let cloudArr = [];
+              let cloudEnvelope = null;
               try {
-                const parsed = rawJson ? JSON.parse(rawJson) : [];
-                if (Array.isArray(parsed)) cloudArr = parsed;
+                cloudEnvelope = rawJson ? JSON.parse(rawJson) : null;
+                if (Array.isArray(cloudEnvelope)) cloudEnvelope = null;
               } catch (_) {}
+              if (cloudEnvelope?.data?.favorites) cloudArr = cloudEnvelope.data.favorites;
+              goodRideCloudRevision = cloudEnvelope?.revision || null;
               const localArr = loadFavoritesFromStorage();
               const merged = mergeFavoritesLists(cloudArr, localArr);
               memoryFavoritesCache = merged;
               try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(merged)); } catch (_) {}
               writeFavsToWindowName(merged);
               writeFavsToIndexedDb(merged);
+              applyGoodRideCloudSettings(cloudEnvelope?.data?.settings);
               renderFavoritesList();
-              if (merged.length > cloudArr.length) {
-                syncFavoritesToCloud(merged);
+              updateCoordLabels();
+              if (cloudEnvelope?.data && (merged.length !== cloudArr.length)) {
+                syncGoodRideCloud(merged);
+              } else if (cloudEnvelope) {
+                updateFavSyncStatusUi(`☁️ 已同步雲端設定與 ${merged.length} 筆收藏`, 'emerald');
               } else {
-                updateFavSyncStatusUi(`☁️ 已連線 Google Drive（${merged.length} 筆永久保存）`, 'emerald');
+                scheduleGoodRideCloudSync();
               }
             })
             .withFailureHandler(() => {
-              updateFavSyncStatusUi('⚠️ 無法讀取雲端，暫用本機儲存', 'amber');
+              updateFavSyncStatusUi('⚠️ 無法讀取雲端，暫用本機設定與收藏', 'amber');
             })
-            .loadFavoritesFromDrive();
+            .loadGoodRideCloudState();
         } catch (_) {}
       }
 
@@ -7157,6 +7235,22 @@ ${trkptXml}
       renderFavoritesList();
       hydrateFavsFromIndexedDb();
       hydrateFavsFromCloud();
+
+      document.addEventListener('change', (event) => {
+        if (event.target?.matches('#input-dist-min, #input-dist-max, #input-start, #input-end, #input-starttime, #select-preset-start, #chk-roundtrip')) {
+          scheduleGoodRideCloudSync();
+        }
+      });
+      document.addEventListener('input', (event) => {
+        if (event.target?.matches('#input-dist-min, #input-dist-max, #input-start, #input-end, #input-starttime')) {
+          scheduleGoodRideCloudSync();
+        }
+      });
+      document.addEventListener('click', (event) => {
+        if (event.target?.closest('.diff-btn, .quick-range-btn, #btn-reset-defaults')) {
+          scheduleGoodRideCloudSync();
+        }
+      });
 
       function triggerGpxDownload() {
         if (!state.gpxXml) return null;

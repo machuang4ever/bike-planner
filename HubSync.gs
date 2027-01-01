@@ -25,3 +25,49 @@ function saveRideHubs(payload, expected) {
     lock.releaseLock();
   }
 }
+
+function goodRideCloudStore_() {
+  const lock = LockService.getUserLock();
+  lock.waitLock(10000);
+  return lock;
+}
+
+function getGoodRideCloudFile_() {
+  const files = DriveApp.getFilesByName('.goodride-cloud-state-v1.json');
+  while (files.hasNext()) {
+    const file = files.next();
+    if (file.getOwner().getEmail() === Session.getEffectiveUser().getEmail()) return file;
+  }
+  return null;
+}
+
+function loadGoodRideCloudState() {
+  const file = getGoodRideCloudFile_();
+  if (!file) return null;
+  const text = file.getBlob().getDataAsString();
+  if (!text) return null;
+  const parsed = JSON.parse(text);
+  return typeof parsed === 'object' ? parsed : null;
+}
+
+function saveGoodRideCloudState(payload, expectedRevision) {
+  const lock = goodRideCloudStore_();
+  try {
+    const old = loadGoodRideCloudState();
+    if (expectedRevision && old && old.revision && expectedRevision !== old.revision) return 'conflict';
+    const data = JSON.parse(payload);
+    const envelope = {
+      revision: Utilities.getUuid(),
+      updatedAt: new Date().toISOString(),
+      owner: Session.getEffectiveUser().getEmail(),
+      data
+    };
+    const text = JSON.stringify(envelope);
+    const file = getGoodRideCloudFile_();
+    if (file) file.setContent(text);
+    else DriveApp.createFile('.goodride-cloud-state-v1.json', text, MimeType.PLAIN_TEXT);
+    return JSON.stringify(envelope);
+  } finally {
+    lock.releaseLock();
+  }
+}

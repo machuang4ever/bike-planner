@@ -60,6 +60,7 @@
 ### 8. 我的路線收藏匣
 - 可自訂名稱收藏目前規劃的路線，並支援隨時載入編輯。
 - 支援 **JSON 備份匯出** 與 **既有 `.gpx`／`.json` 檔案匯入**，並具備 `localStorage`、`IndexedDB` 與 Google Apps Script 雲端同步的多層儲存機制。
+- 部署至 Google Apps Script 時，將 `HubSync.gs` 加入同一專案並重新部署。設定值與收藏路線會自動同步至登入者 Google Drive 根目錄的 `.goodride-cloud-state-v1.json` 私有檔案；離線時仍保留在瀏覽器本機，連線後再合併雲端與本機資料。
 
 ---
 
