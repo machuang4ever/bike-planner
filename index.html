@@ -307,7 +307,7 @@
             <div>
               <label for="select-preset-start" class="block text-xs font-semibold text-emerald-700 mb-1">預設環狀出發點（快速定位並過濾建議路線）</label>
               <select id="select-preset-start" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/70 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
-                <option value="home">🏠 住家（桃園市平鎮區金陵路三段150巷）</option>
+                <option value="home">住家</option>
                 <option value="xinpu">🏮 新埔老街（10條專屬環線）</option>
                 <option value="miaoli">🚆 苗栗火車站（26條分級環線）</option>
                 <option value="xiangshan">🏞️ 向山遊客中心（日月潭 19條分級環線）</option>
@@ -3631,9 +3631,9 @@
         preset.replaceChildren();
         picker.replaceChildren();
         for (const h of Object.values(PRESET_START_HUBS)) {
-          const title = h.key === 'home' ? '🏠 住家（' + h.name + '）'
+          const title = h.key === 'home' ? '住家'
             : originalHubs[h.key]?.name === h.name ? originalLabels.get(h.key) : '📍 ' + h.name;
-          const label = (h.key === defaultHubKey ? '★ ' : '') + title;
+          const label = (h.key !== 'home' && h.key === defaultHubKey ? '★ ' : '') + title;
           preset.add(new Option(label,h.key));
           picker.add(new Option(label,h.key));
         }
