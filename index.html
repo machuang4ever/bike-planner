@@ -64,6 +64,11 @@
     main input, main select, main .grid>* { min-width:0 }
     input[type=checkbox] { accent-color:var(--tea) }
     :focus-visible { outline:3px solid #c97627; outline-offset:2px }
+    .ride-step.hidden { display:none }
+    .ride-step-btn:disabled { cursor:not-allowed; opacity:.48 }
+    .ride-step-btn[data-active="true"] { border-color:#146b63; background:#e5f2eb; color:#146b63 }
+    .ride-step-btn[data-complete="true"] { border-color:#94a3b8; background:#fffef9; color:#163e60 }
+    .ride-wizard-nav { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
     #map { height:clamp(370px,50vh,600px)!important }
     #map-loading-overlay { z-index:10 }
     #map-loading-overlay>div { max-width:94% }
@@ -161,6 +166,10 @@
         </svg>
       </div>
       <div class="flex items-center gap-2">
+        <button id="edit-hubs" aria-label="設定出發點與跨裝置保存" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white border border-teal-400/40 transition">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+          <span>設定出發點與跨裝置保存</span>
+        </button>
         <span id="header-garmin-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
           Garmin GPX 1.1 就緒
@@ -182,66 +191,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Top Weather Bar: Tomorrow's Forecast (Pingzhen, Longtan, Daxi) -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div class="flex items-center gap-2">
-          <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
-          <h2 class="text-sm font-bold text-slate-800">騎乘天氣（<span id="weather-date-label">2026-12-03 週四</span>）</h2>
-          <span id="weather-source-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-medium">範例資料・非即時預報</span>
-        </div>
-        <div class="flex items-center gap-3 text-xs text-slate-500">
-          <span>日出 06:24・日沒 17:06</span>
-          <button id="btn-refresh-weather" type="button" class="inline-flex items-center gap-1 text-sky-600 hover:text-sky-700 font-medium">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            更新即時預報
-          </button>
-        </div>
-      </div>
-
-      <div id="weather-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <!-- Populated by JS -->
-      </div>
-
-      <div id="weather-advice" class="mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2">
-        <i data-lucide="shirt" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-        <span id="weather-advice-text">載入騎乘穿搭與補水建議中...</span>
-      </div>
-
-      <!-- Headwind / Tailwind & Clockwise vs. Counterclockwise Analysis -->
-      <div id="wind-direction-panel" class="mt-3 px-3.5 py-3 rounded-xl bg-sky-50/70 border border-sky-200/80 text-xs text-slate-800 space-y-2 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1 font-bold text-sky-900">
-              <i data-lucide="compass" class="w-4 h-4 text-sky-600"></i>
-              順逆風方向分析
-            </span>
-            <span id="wind-current-dir-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white border border-sky-200 text-sky-800">計算中</span>
-            <span id="wind-dominant-label" class="text-[11px] text-slate-600"></span>
-          </div>
-          <button id="btn-flip-loop-dir" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
-            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
-            <span id="btn-flip-loop-dir-text">切換為逆時針</span>
-          </button>
-        </div>
-
-        <div class="space-y-1">
-          <div class="w-full h-2 rounded-full overflow-hidden bg-slate-200 flex">
-            <div id="wind-bar-tail" class="h-full bg-emerald-500 transition-all duration-300" style="width: 33%"></div>
-            <div id="wind-bar-cross" class="h-full bg-amber-400 transition-all duration-300" style="width: 34%"></div>
-            <div id="wind-bar-head" class="h-full bg-rose-500 transition-all duration-300" style="width: 33%"></div>
-          </div>
-          <div id="wind-breakdown-labels" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-600">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <div id="wind-direction-advice" class="text-[11px] leading-relaxed text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-sky-100">
-          計算順時針與逆時針風阻差異中...
-        </div>
-      </div>
-    </section>
-
     <!-- Main 2-Column Workspace -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left Column: Controls & Scenic Spot Editor (5 cols) -->
@@ -256,24 +205,12 @@
             <button id="btn-reset-defaults" type="button" class="text-xs text-slate-500 hover:text-slate-700 underline">恢復預設</button>
           </div>
 
-          <button id="edit-hubs" type="button" class="flex items-center justify-center gap-2 w-full rounded-xl border border-teal-200 bg-teal-50 text-teal-800 font-semibold text-sm py-3">
-            <i data-lucide="map-pin" class="w-4 h-4"></i> 資料設定・住家與環狀線出發點
-          </button>
-          <details class="rounded-xl border border-slate-200 p-3 text-sm" id="hub-sync">
-            <summary class="cursor-pointer font-semibold py-2">跨裝置保存・出發點設定</summary>
-            <p id="hub-sync-note" role="status" class="text-xs my-2 leading-relaxed">可將設定檔存到 iCloud Drive 或 Google Drive，再從另一台裝置匯入。</p>
-            <div id="hub-cloud" hidden>
-              <p class="text-xs mb-2">連線後，使用相同 Google 帳號開啟此網址時讀取設定，儲存時自動上傳。每台裝置需先連線一次。</p>
-              <button type="button" id="hub-connect">連線並同步</button>
-              <button type="button" id="hub-disconnect" hidden>停止同步</button>
-            </div>
-            <div class="grid grid-cols-2 gap-2 my-2">
-              <button type="button" id="hub-export">匯出設定檔</button>
-              <button type="button" id="hub-import">匯入設定檔</button>
-              <input type="file" id="hub-file" accept=".json,application/json" hidden>
-            </div>
-            <p class="text-xs text-slate-600">包含住家地址、座標及所有已儲存的起點。設定檔為明文，請勿公開分享。</p>
-          </details>
+          <nav id="route-workflow-progress" aria-label="路線規劃步驟" class="grid grid-cols-3 gap-2">
+            <button type="button" data-workflow-step="1" class="ride-step-btn rounded-xl border px-2 py-2 text-xs font-bold">1 出發點</button>
+            <button type="button" data-workflow-step="2" class="ride-step-btn rounded-xl border px-2 py-2 text-xs font-bold">2 距離</button>
+            <button type="button" data-workflow-step="3" class="ride-step-btn rounded-xl border px-2 py-2 text-xs font-bold">3 難度</button>
+          </nav>
+
           <dialog id="hub-editor" aria-labelledby="hub-title">
             <form id="hub-form" class="space-y-3">
               <div class="flex items-center justify-between">
@@ -293,7 +230,30 @@
               </div>
               <label>海拔（公尺）<input id="hub-ele" required type="number" inputmode="decimal" min="-500" max="9000" step="any"></label>
               <label class="flex items-center gap-2"><input id="hub-default" type="checkbox">設為開啟地圖時的預設出發點</label>
-              <p class="text-xs text-slate-600">可在「跨裝置保存」管理備份與同步。儲存後會套用環狀線並重新規劃。</p>
+              <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                <label class="flex items-center gap-2"><input id="hub-roundtrip" type="checkbox" checked>使用環狀路線（結束點回到出發點）</label>
+                <div id="hub-endpoint-settings" class="hidden space-y-2">
+                  <label>結束點地址或地標<input id="hub-end-address" maxlength="120" placeholder="輸入結束地址或地標"></label>
+                  <button type="button" id="hub-geocode-end">定位結束點</button>
+                  <p id="hub-end-coord" class="text-xs text-slate-600"></p>
+                </div>
+              </div>
+              <details class="rounded-xl border border-slate-200 p-3 text-sm" id="hub-sync">
+                <summary class="cursor-pointer font-semibold py-2">跨裝置保存・出發點設定</summary>
+                <p id="hub-sync-note" role="status" class="text-xs my-2 leading-relaxed">可將設定檔存到 iCloud Drive 或 Google Drive，再從另一台裝置匯入。</p>
+                <div id="hub-cloud" hidden>
+                  <p class="text-xs mb-2">連線後，使用相同 Google 帳號開啟此網址時讀取設定，儲存時自動上傳。每台裝置需先連線一次。</p>
+                  <button type="button" id="hub-connect">連線並同步</button>
+                  <button type="button" id="hub-disconnect" hidden>停止同步</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 my-2">
+                  <button type="button" id="hub-export">匯出設定檔</button>
+                  <button type="button" id="hub-import">匯入設定檔</button>
+                  <input type="file" id="hub-file" accept=".json,application/json" hidden>
+                </div>
+                <p class="text-xs text-slate-600">包含住家地址、座標及所有已儲存的起點。設定檔為明文，請勿公開分享。</p>
+              </details>
+              <p class="text-xs text-slate-600">儲存後會套用環狀線並重新規劃。</p>
               <p id="hub-status" role="status" class="text-amber-800"></p>
               <div class="flex gap-2">
                 <button type="button" id="hub-restore">帶入原始資料</button>
@@ -302,8 +262,8 @@
               </div>
             </form>
           </dialog>
-          <!-- Start & End Points -->
-          <div class="space-y-3">
+          <!-- Step 1: Start & End Points -->
+          <div id="route-step-1" data-route-step="1" class="ride-step space-y-3">
             <div>
               <label for="select-preset-start" class="block text-xs font-semibold text-emerald-700 mb-1">預設環狀出發點（快速定位並過濾建議路線）</label>
               <select id="select-preset-start" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/70 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
@@ -328,26 +288,37 @@
               <p id="start-coord-label" class="text-[11px] text-slate-400 mt-1">座標：24.9262, 121.2275（海拔 135 m）</p>
             </div>
 
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="input-end" class="text-xs font-semibold text-slate-700">結束點</label>
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                  <input id="chk-roundtrip" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-                  <span>同出發點（環狀）</span>
-                </label>
+            <section id="end-route-panel" class="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chk-custom-endpoint" type="checkbox" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+                <span class="text-xs font-bold text-slate-800">設定結束點</span>
+                <span class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700">預設環狀</span>
+              </label>
+              <div id="end-route-content" class="hidden space-y-2">
+                <label for="input-end" class="block text-xs font-semibold text-slate-700">結束點地址或地標</label>
+                <div class="flex gap-2">
+                  <input id="input-end" type="text" value="桃園市平鎮區金陵路三段150巷" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="輸入結束地址或地標" />
+                  <button id="btn-geocode-end" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition shrink-0">定位</button>
+                </div>
+                <p id="end-coord-label" class="text-[11px] text-slate-400">座標：24.9262, 121.2275（海拔 135 m）</p>
               </div>
-              <div class="flex gap-2">
-                <input id="input-end" type="text" value="桃園市平鎮區金陵路三段150巷" disabled class="flex-1 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="輸入結束地址或地標" />
-                <button id="btn-geocode-end" type="button" disabled title="定位結束點" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-medium transition shrink-0 cursor-not-allowed">
-                  定位
-                </button>
+            </section>
+
+            <section id="seasonal-route-panel" class="mt-2 rounded-xl border border-fuchsia-200 bg-fuchsia-50/40 p-3 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chk-seasonal-routes" type="checkbox" class="rounded border-fuchsia-300 text-fuchsia-600 focus:ring-fuchsia-500" />
+                <span class="text-xs font-bold text-fuchsia-800">查看季節限定路線</span>
+                <span id="seasonal-btn-badge" class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-fuchsia-100 text-fuchsia-700">當季精選</span>
+              </label>
+              <div id="seasonal-route-content" class="hidden space-y-2">
+                <div id="seasonal-panel-month" class="text-[11px] text-fuchsia-700"></div>
+                <div id="seasonal-route-list" class="space-y-1.5"></div>
               </div>
-              <p id="end-coord-label" class="text-[11px] text-slate-400 mt-1">座標：24.9262, 121.2275（海拔 135 m）</p>
-            </div>
+            </section>
           </div>
 
-          <!-- Distance Selector -->
-          <div>
+          <!-- Step 2: Distance Selector -->
+          <div id="route-step-2" data-route-step="2" class="ride-step hidden">
             <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="block text-xs font-semibold text-slate-700">目標騎乘距離範圍 (km)</span>
@@ -376,10 +347,11 @@
               <button type="button" data-min="75" data-max="100" class="quick-range-btn px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">75–100 km</button>
               <button type="button" data-min="100" data-max="130" class="quick-range-btn px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">100–130 km</button>
             </div>
+            </div>
           </div>
 
-          <!-- Difficulty Selector (By Elevation Gain) -->
-          <div>
+          <!-- Step 3: Difficulty Selector -->
+          <div id="route-step-3" data-route-step="3" class="ride-step hidden">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-semibold text-slate-700">難度等級（以累積爬昇高度判斷）</span>
               <span class="text-[11px] text-slate-400">可依體能切換</span>
@@ -401,21 +373,14 @@
                 <div class="text-xs font-bold text-rose-700">魔王極限 <span id="diff-count-epic" class="font-semibold opacity-80"></span></div>
                 <div class="text-[11px] text-slate-500">爬昇 ≥ 1,200 m</div>
               </button>
-              <button type="button" data-diff="seasonal" class="diff-btn col-span-2 text-left p-2.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/40 hover:bg-fuchsia-50 transition">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-fuchsia-700">🌸 季節限定 <span id="diff-count-seasonal" class="font-semibold opacity-85"></span></span>
-                  <span id="seasonal-btn-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-fuchsia-100 text-fuchsia-700 shrink-0">當季精選</span>
-                </div>
-                <div id="seasonal-btn-subtitle" class="text-[11px] text-slate-600 mt-0.5">依出發地與目前月份推薦：落羽松・仙草花・賞楓・草莓季</div>
-              </button>
             </div>
           </div>
 
 
 
 
-          <!-- Primary Generate & Next Route Buttons -->
-          <div class="space-y-2">
+          <!-- Step 4: Generate & route result -->
+          <div id="route-step-results" data-route-results="true" class="mt-3 space-y-2">
             <button id="btn-generate" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
               <i data-lucide="route" class="w-4 h-4"></i>
               <span>自動推薦景點並產生 / 重新計算 GPX</span>
@@ -430,6 +395,7 @@
               </select>
             </div>
             <p id="route-variant-desc" class="text-[11px] text-slate-500 leading-relaxed px-1"></p>
+
           </div>
         </section>
 
@@ -567,14 +533,66 @@
           </div>
         </section>
 
+        <!-- Weather and wind analysis are shown only after route results -->
+        <section id="weather-result-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+              <h2 class="text-sm font-bold text-slate-800">騎乘天氣（<span id="weather-date-label">2026-12-03 週四</span>）</h2>
+              <span id="weather-source-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-medium">範例資料・非即時預報</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+              <span>日出 06:24・日沒 17:06</span>
+              <button id="btn-refresh-weather" type="button" class="inline-flex items-center gap-1 text-sky-600 hover:text-sky-700 font-medium">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                更新即時預報
+              </button>
+            </div>
+          </div>
+
+          <div id="weather-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3"><!-- Populated by JS --></div>
+
+          <div id="weather-advice" class="mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2">
+            <i data-lucide="shirt" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <span id="weather-advice-text">載入騎乘穿搭與補水建議中...</span>
+          </div>
+
+          <div id="wind-direction-panel" class="mt-3 px-3.5 py-3 rounded-xl bg-sky-50/70 border border-sky-200/80 text-xs text-slate-800 space-y-2 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1 font-bold text-sky-900">
+                  <i data-lucide="compass" class="w-4 h-4 text-sky-600"></i>
+                  順逆風方向分析
+                </span>
+                <span id="wind-current-dir-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white border border-sky-200 text-sky-800">計算中</span>
+                <span id="wind-dominant-label" class="text-[11px] text-slate-600"></span>
+              </div>
+              <button id="btn-flip-loop-dir" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+                <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                <span id="btn-flip-loop-dir-text">切換為逆時針</span>
+              </button>
+            </div>
+            <div class="space-y-1">
+              <div class="w-full h-2 rounded-full overflow-hidden bg-slate-200 flex">
+                <div id="wind-bar-tail" class="h-full bg-emerald-500 transition-all duration-300" style="width:33%"></div>
+                <div id="wind-bar-cross" class="h-full bg-amber-400 transition-all duration-300" style="width:34%"></div>
+                <div id="wind-bar-head" class="h-full bg-rose-500 transition-all duration-300" style="width:33%"></div>
+              </div>
+              <div id="wind-breakdown-labels" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-600"><!-- Populated by JS --></div>
+            </div>
+            <div id="wind-direction-advice" class="text-[11px] leading-relaxed text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-sky-100">計算順時針與逆時針風阻差異中...</div>
+          </div>
+        </section>
+
         <!-- Interactive Map -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <section id="map-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-end gap-2">
             <div class="flex items-center gap-1.5 text-xs flex-wrap">
               <button type="button" id="btn-save-favorite" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
                 <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
                 <span>收藏此路線</span>
               </button>
+              <button type="button" id="btn-toggle-elevation" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition"><i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>顯示海拔圖</span></button>
               <button type="button" id="btn-layer-street" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-medium">街道圖</button>
               <button type="button" id="btn-layer-topo" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">地形圖</button>
             </div>
@@ -610,7 +628,7 @@
         </section>
 
         <!-- Elevation Profile Chart -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section id="elevation-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="mountain" class="w-4 h-4 text-amber-600"></i>
@@ -711,7 +729,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.4.1 · 2027/01/01 21:38</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.22 · 2027/01/02 10:19</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -1309,7 +1327,7 @@
 
     ];
 
-    const CURRENT_RIDE_MONTH = new Date().getMonth() + 1;
+    let CURRENT_RIDE_MONTH = new Date().getMonth() + 1;
 
     function getCurrentIsoWeekKey() {
       const now = new Date();
@@ -1718,7 +1736,9 @@
       trackPoints: [], // { lat, lon, ele, distKm, timeIso }
       stats: { distKm: 0, elevGain: 0, elevLoss: 0, minEle: 0, maxEle: 0, durationMin: 0, routingMode: '道路導航' },
       gpxXml: '',
-      validation: []
+      validation: [],
+      setupComplete: false,
+      setup: { start: false, distance: false, difficulty: false }
     };
 
     let map = null;
@@ -1732,6 +1752,32 @@
     let chartSampledGrades = [];
     let lastSyncIdx = -1;
     let chartHoverRaf = 0;
+
+    function clearElevationProfile() {
+      chartSampledPoints = [];
+      chartSampledGrades = [];
+      lastSyncIdx = -1;
+      if (elevChart) {
+        elevChart.destroy();
+        elevChart = null;
+      }
+      const canvas = document.getElementById('elevationChart');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = canvas.width;
+        canvas.height = canvas.height;
+      }
+      const stats = document.getElementById('elevation-stats-note');
+      if (stats) stats.textContent = '最低 -- m / 最高 -- m';
+      const syncBadge = document.getElementById('sync-point-badge');
+      if (syncBadge) {
+        syncBadge.textContent = '-- km · -- m';
+        syncBadge.classList.add('hidden');
+      }
+      const hint = document.getElementById('elev-zoom-hint');
+      if (hint) hint.textContent = '設定完成後顯示海拔高度剖面圖';
+    }
 
     // =========================================================================
     // 3. UTILITIES: GEO, ELEVATION, DIFFICULTY, TOAST
@@ -2382,6 +2428,7 @@
           state.variantIdx = 0;
           updateCoordLabels();
           showGeocodedPinOnMap(pt, isStart, label);
+          if (typeof updateSeasonalButtonUi === 'function') updateSeasonalButtonUi();
           if (autoGenerate) {
             selectPresetSpots(true);
             generateRoute(true);
@@ -2501,7 +2548,7 @@
           const estGain = (idx === curIdx && hasLiveStats)
             ? state.stats.elevGain
             : (state.targetDiff === 'easy' ? 220 : state.targetDiff === 'moderate' ? 500 : state.targetDiff === 'hard' ? 920 : 1350);
-          return `<option value="${idx}">第 ${idx + 1}/${LOCAL_LOOP_LABELS.length} 條｜${baseName}・${lbl}（${Number(estKm).toFixed(1)} km · +${Math.round(estGain)} m）</option>`;
+          return `<option value="${idx}">第 ${idx + 1}/${LOCAL_LOOP_LABELS.length} 條｜${baseName}・${lbl}</option>`;
         }).join('');
         sel.value = String(curIdx);
         const descEl = document.getElementById('route-variant-desc');
@@ -2515,7 +2562,7 @@
         sel.innerHTML = p2pLabels.map((lbl, idx) => {
           const kmVal = (idx === curIdx && hasLiveStats) ? state.stats.distKm : Math.max(10, directKm * (idx === 1 ? 1.32 : idx === 2 ? 1.24 : 1.26));
           const gainVal = (idx === curIdx && hasLiveStats) ? state.stats.elevGain : Math.round(baseGain * (idx === 1 ? 1.15 : idx === 2 ? 0.85 : 1.0));
-          return `<option value="${idx}">第 ${idx + 1}/${p2pLabels.length} 條｜${state.start.name.slice(0, 5)}→${state.end.name.slice(0, 5)}・${lbl}（${Number(kmVal).toFixed(1)} km · +${Math.round(gainVal)} m）</option>`;
+          return `<option value="${idx}">第 ${idx + 1}/${p2pLabels.length} 條｜${state.start.name.slice(0, 5)}→${state.end.name.slice(0, 5)}・${lbl}</option>`;
         }).join('');
         sel.value = String(curIdx);
         return;
@@ -2544,7 +2591,7 @@
         }
         const diffTagMap = { easy: '輕鬆', moderate: '丘陵', hard: '山岳', epic: '魔王', seasonal: `${CURRENT_RIDE_MONTH}月限定` };
         const dTag = diffTagMap[v.diff || state.targetDiff] || '推薦';
-        return `<option value="${idx}">第 ${idx + 1}/${variants.length} 條｜[${dTag}] ${name}（${Number(estKm).toFixed(1)} km · +${Math.round(estGain)} m）</option>`;
+        return `<option value="${idx}">第 ${idx + 1}/${variants.length} 條｜[${dTag}] ${name}</option>`;
       }).join('');
       sel.value = String(curIdx);
       const descEl = document.getElementById('route-variant-desc');
@@ -3588,6 +3635,8 @@
       const preset = el('select-preset-start');
       const originalLabels = new Map(Array.from(preset.options, o => [o.value, o.text]));
       const dialog = el('hub-editor'), picker = el('hub-key'), address = el('hub-address');
+      const roundtripInput = el('hub-roundtrip'), endpointSettings = el('hub-endpoint-settings');
+      const endAddress = el('hub-end-address'), endCoord = el('hub-end-coord');
       const status = el('hub-status'), preferred = el('hub-default');
       const coords = ['lat','lon','ele'].map(k => el('hub-' + k));
       const valid = h => h && (Object.hasOwn(originalHubs,h.key) || /^saved_[0-9]+$/.test(h.key))
@@ -3660,7 +3709,33 @@
         el('hub-restore').hidden = !originalHubs[key];
         el('hub-remove').hidden = !key.startsWith('saved_');
       }
+      function syncHubEndpointUi() {
+        const roundtrip = roundtripInput?.checked !== false;
+        if (endpointSettings) endpointSettings.classList.toggle('hidden', roundtrip);
+        if (endAddress) endAddress.value = roundtrip ? state.start.name : (state.end?.name || state.start.name);
+        if (endCoord) endCoord.textContent = roundtrip
+          ? '目前模式：環狀路線，結束點等同出發點'
+          : `目前座標：${state.end.lat.toFixed(4)}, ${state.end.lon.toFixed(4)}（海拔 ${state.end.ele} m）`;
+      }
+      roundtripInput?.addEventListener('change', () => {
+        state.roundTrip = roundtripInput.checked;
+        if (state.roundTrip) state.end = { ...state.start };
+        const customEndCheck = document.getElementById('chk-custom-endpoint');
+        const endContent = document.getElementById('end-route-content');
+        if (customEndCheck) customEndCheck.checked = !state.roundTrip;
+        if (endContent) endContent.classList.toggle('hidden', state.roundTrip);
+        syncHubEndpointUi();
+      });
+      el('hub-geocode-end')?.addEventListener('click', async () => {
+        const query = endAddress?.value.trim();
+        if (!query) { endAddress?.focus(); return; }
+        await geocodeAddress(query, false, false);
+        syncHubEndpointUi();
+      });
+
       el('edit-hubs').onclick = () => {
+        if (roundtripInput) roundtripInput.checked = state.roundTrip;
+        syncHubEndpointUi();
         edit(PRESET_START_HUBS[preset.value] ? preset.value : 'new');
         if (preset.value === 'custom') fill(state.start);
         dialog.showModal();
@@ -4174,16 +4249,51 @@
       return 'home';
     }
 
+    function getActiveHubLabel() {
+      const hubKey = getActiveHubKey();
+      const preset = document.getElementById('select-preset-start');
+      if (preset?.selectedOptions?.[0]?.text) {
+        const text = preset.selectedOptions[0].text.replace(/^.{1,2}\s*/, '').trim();
+        if (text && preset.value === hubKey) return text;
+      }
+      const labels = {
+        home: '住家／桃園平鎮', xinpu: '新埔老街', miaoli: '苗栗火車站',
+        xiangshan: '向山遊客中心', wuri: '烏日高鐵站', nangang: '南港高鐵站',
+        taipei: '台北區域'
+      };
+      return labels[hubKey] || state.start?.name || '目前出發點';
+    }
+
+    function refreshMonthlySeasonalState() {
+      const nowMonth = new Date().getMonth() + 1;
+      if (nowMonth === CURRENT_RIDE_MONTH) return;
+      CURRENT_RIDE_MONTH = nowMonth;
+      SPOTS_DB.forEach(s => { s.score = computeSpotScore(s); });
+      TAIWAN_CORRIDOR_SPOTS.forEach(s => { s.score = computeSpotScore(s); });
+      updateSeasonalButtonUi();
+      updateDifficultyCountsUi();
+    }
+
+    setInterval(refreshMonthlySeasonalState, 60 * 60 * 1000);
+
     function updateSeasonalButtonUi() {
       const info = getCurrentSeasonInfo();
       const badgeEl = document.getElementById('seasonal-btn-badge');
-      const subEl = document.getElementById('seasonal-btn-subtitle');
+      const monthEl = document.getElementById('seasonal-panel-month');
+      const listEl = document.getElementById('seasonal-route-list');
       if (badgeEl) badgeEl.textContent = info.badge;
+      const hubLabel = getActiveHubLabel();
+      if (monthEl) monthEl.textContent = `${hubLabel}｜${CURRENT_RIDE_MONTH} 月｜${info.label}`;
       const hubKey = getActiveHubKey();
       const list = SEASONAL_ROUTES_BY_HUB[hubKey]?.[info.key] || [];
-      if (subEl && list.length > 0) {
-        const preview = list.slice(0, 2).map(r => r.name.split('（')[0]).join('・');
-        subEl.textContent = `${info.label}｜${preview}`;
+      if (listEl) {
+        listEl.innerHTML = list.length
+          ? list.slice(0, 4).map((route, idx) => `
+              <button type="button" data-season-route="${idx}" class="season-route-option w-full text-left rounded-lg border border-fuchsia-200 bg-white px-2.5 py-2 text-[11px] hover:border-fuchsia-400 hover:bg-fuchsia-50 transition">
+                <span class="block font-bold text-fuchsia-800">${route.name}</span>
+                <span class="block text-slate-500 mt-0.5">${route.desc || ''}</span>
+              </button>`).join('')
+          : `<div class="text-[11px] text-slate-500">${hubLabel}目前沒有可用的季節限定路線。</div>`;
       }
     }
 
@@ -4668,6 +4778,12 @@
     }
 
     async function generateRoute(autoFitRange = false) {
+      if (!state.setupComplete) {
+        state.trackPoints = [];
+        state.stats = { distKm: 0, elevGain: 0, elevLoss: 0, minEle: 0, maxEle: 0, durationMin: 0, routingMode: '尚未完成路線參數設定', isEstimated: false, maxGradePct: 0 };
+        setMapProgress(false);
+        return false;
+      }
       let waypoints = [state.start, ...state.activeSpots.filter(s => s.enabled), state.end];
       const mySeq = ++routeGenSeq;
       if (demRetryTimer) { clearTimeout(demRetryTimer); demRetryTimer = null; }
@@ -6047,6 +6163,133 @@ ${trkptXml}
     // 9. EVENT LISTENERS & INITIALIZATION
     // =========================================================================
     function bindEvents() {
+      let workflowStep = 1;
+      let highestWorkflowStep = 1;
+
+      function setWorkflowStep(step, scrollToStep = true) {
+        workflowStep = Math.max(1, Math.min(3, Number(step) || 1));
+        highestWorkflowStep = Math.max(highestWorkflowStep, workflowStep);
+        document.getElementById('weather-result-section')?.classList.toggle('hidden', workflowStep !== 4);
+        for (let i = 1; i <= 3; i++) {
+          const panel = document.getElementById(`route-step-${i}`);
+          if (panel) panel.classList.toggle('hidden', i !== workflowStep);
+        }
+        document.querySelectorAll('.ride-step-btn').forEach(btn => {
+          const n = Number(btn.dataset.workflowStep);
+          btn.disabled = false;
+          btn.dataset.active = n === workflowStep ? 'true' : 'false';
+          btn.dataset.complete = n < workflowStep ? 'true' : 'false';
+        });
+        if (scrollToStep) {
+          const panel = document.getElementById(`route-step-${workflowStep}`);
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      function refreshRouteSetupComplete() {
+        state.setupComplete = Boolean(state.setup.start && state.setup.distance && state.setup.difficulty);
+        if (state.setupComplete) {
+          unlockWorkflowStep(3);
+          document.querySelectorAll('#ride, #map-section, #export').forEach(el => el?.classList.remove('hidden'));
+          document.getElementById('elevation-section')?.classList.add('hidden');
+          requestAnimationFrame(() => {
+            if (map) {
+              map.invalidateSize({ pan: false, animate: false });
+              if (routePolyline) {
+                const bounds = routePolyline.getBounds();
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36] });
+              }
+            }
+          });
+        } else {
+          clearElevationProfile();
+          document.getElementById('weather-result-section')?.classList.add('hidden');
+          document.querySelectorAll('#ride, #map-section, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
+        }
+      }
+
+      function unlockWorkflowStep(step) {
+        highestWorkflowStep = Math.max(highestWorkflowStep, Math.max(1, Math.min(3, step)));
+        setWorkflowStep(workflowStep, false);
+      }
+
+      document.querySelectorAll('.ride-step-btn').forEach(btn => {
+        btn.addEventListener('click', () => setWorkflowStep(btn.dataset.workflowStep));
+      });
+
+      const customEndCheck = document.getElementById('chk-custom-endpoint');
+      const endContent = document.getElementById('end-route-content');
+      customEndCheck?.addEventListener('change', (event) => {
+        const enabled = event.target.checked;
+        endContent?.classList.toggle('hidden', !enabled);
+        state.roundTrip = !enabled;
+        if (enabled) {
+          state.end = { ...state.end, name: state.end?.name || state.start.name };
+        } else {
+          state.end = { ...state.start };
+          const endInput = document.getElementById('input-end');
+          if (endInput) endInput.value = state.start.name;
+          updateCoordLabels();
+        }
+        const hubRoundtrip = document.getElementById('hub-roundtrip');
+        if (hubRoundtrip) hubRoundtrip.checked = state.roundTrip;
+      });
+
+      document.getElementById('btn-toggle-elevation')?.addEventListener('click', () => {
+        const section = document.getElementById('elevation-section');
+        const btn = document.getElementById('btn-toggle-elevation');
+        if (!section) return;
+        const willShow = section.classList.contains('hidden');
+        section.classList.toggle('hidden', !willShow);
+        if (btn) btn.innerHTML = willShow
+          ? '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>隱藏海拔圖</span>'
+          : '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>顯示海拔圖</span>';
+        if (willShow && state.setupComplete) {
+          requestAnimationFrame(() => {
+            if (typeof renderElevationChart === 'function') renderElevationChart();
+            if (map) map.invalidateSize({ pan: false, animate: false });
+          });
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('chk-seasonal-routes')?.addEventListener('change', (event) => {
+        const content = document.getElementById('seasonal-route-content');
+        if (content) content.classList.toggle('hidden', !event.target.checked);
+        if (event.target.checked && typeof updateSeasonalButtonUi === 'function') updateSeasonalButtonUi();
+        scheduleGoodRideCloudSync?.();
+      });
+
+      document.getElementById('seasonal-route-list')?.addEventListener('click', (event) => {
+        const option = event.target.closest('[data-season-route]');
+        if (!option) return;
+        const info = getCurrentSeasonInfo();
+        const hubKey = getActiveHubKey();
+        const list = SEASONAL_ROUTES_BY_HUB[hubKey]?.[info.key] || [];
+        const route = list[Number(option.dataset.seasonRoute)];
+        if (!route) return;
+        state.targetDiff = 'seasonal';
+        state.variantIdx = 0;
+        state.setup.start = true;
+        state.setup.distance = true;
+        state.setup.difficulty = true;
+        state.setup.start = true;
+        state.setup.distance = true;
+        selectPresetSpots(true);
+        refreshRouteSetupComplete();
+        setWorkflowStep(3);
+        if (state.setupComplete) generateRoute(true);
+      });
+
+      const seasonalCheck = document.getElementById('chk-seasonal-routes');
+      const seasonalContent = document.getElementById('seasonal-route-content');
+      if (seasonalCheck && seasonalContent) {
+        seasonalCheck.checked = false;
+        seasonalContent.classList.add('hidden');
+        updateSeasonalButtonUi();
+      }
+      setWorkflowStep(1, false);
+
       // Distance Range Inputs (Min–Max km) & Quick Range Chips
       function applyDistanceRange(minVal, maxVal, triggerRegen = true) {
         let mn = Math.max(10, Math.min(240, Number(minVal) || 50));
@@ -6065,7 +6308,10 @@ ${trkptXml}
             : 'quick-range-btn px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
         });
         selectPresetSpots();
-        if (triggerRegen) generateRoute(true);
+        state.setup.distance = true;
+        unlockWorkflowStep(3);
+        refreshRouteSetupComplete();
+        if (triggerRegen && state.setupComplete) generateRoute(true);
       }
 
       document.getElementById('input-dist-min').addEventListener('change', () => {
@@ -6100,29 +6346,15 @@ ${trkptXml}
             }
           });
           selectPresetSpots(true);
-          generateRoute(true);
+          state.setup.start = true;
+          state.setup.distance = true;
+          state.setup.difficulty = true;
+          unlockWorkflowStep(3);
+          refreshRouteSetupComplete();
+          const resultBox = document.getElementById('route-step-results');
+          if (resultBox) resultBox.classList.remove('hidden');
+          if (state.setupComplete) generateRoute(true);
         });
-      });
-
-      // Roundtrip toggle
-      document.getElementById('chk-roundtrip').addEventListener('change', (e) => {
-        state.roundTrip = e.target.checked;
-        const endInput = document.getElementById('input-end');
-        const endBtn = document.getElementById('btn-geocode-end');
-        endInput.disabled = state.roundTrip;
-        endBtn.disabled = state.roundTrip;
-        if (state.roundTrip) {
-          state.end = { ...state.start };
-          endInput.value = state.start.name;
-          endInput.className = 'flex-1 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
-          endBtn.className = 'px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-medium transition shrink-0 cursor-not-allowed';
-        } else {
-          endInput.className = 'flex-1 rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
-          endBtn.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition shrink-0';
-        }
-        updateCoordLabels();
-        selectPresetSpots(true);
-        generateRoute(true);
       });
 
       // Geocode buttons & Enter key support
@@ -6153,6 +6385,13 @@ ${trkptXml}
         selectPresetSpots(true);
         const totalCnt = getVariantsForCurrent().length;
         showToast(`已定位「${hub.name}」，快速過濾出 ${totalCnt} 條建議環線`, 'success');
+        updateSeasonalButtonUi();
+        state.setup.start = true;
+        unlockWorkflowStep(2);
+        refreshRouteSetupComplete();
+        const seasonalCheck = document.getElementById('chk-seasonal-routes');
+        const seasonalContent = document.getElementById('seasonal-route-content');
+        if (seasonalCheck && seasonalContent) seasonalContent.classList.toggle('hidden', !seasonalCheck.checked);
         generateRoute(true);
       });
       document.getElementById('btn-geocode-start').addEventListener('click', () => {
@@ -6160,13 +6399,13 @@ ${trkptXml}
         if (selPreset) selPreset.value = 'custom';
         geocodeAddress(document.getElementById('input-start').value, true);
       });
-      document.getElementById('btn-geocode-end').addEventListener('click', () => {
+      document.getElementById('btn-geocode-end')?.addEventListener('click', () => {
         geocodeAddress(document.getElementById('input-end').value, false);
       });
       document.getElementById('input-start').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); geocodeAddress(e.target.value, true); }
       });
-      document.getElementById('input-end').addEventListener('keydown', (e) => {
+      document.getElementById('input-end')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); geocodeAddress(e.target.value, false); }
       });
 
@@ -7397,6 +7636,12 @@ ${trkptXml}
         return;
       }
       window.__tgpxBooted = true;
+      state.roundTrip = true;
+      state.end = { ...state.start };
+      const roundtripInput = document.getElementById('chk-roundtrip');
+      if (roundtripInput) roundtripInput.checked = true;
+      clearElevationProfile();
+      document.querySelectorAll('#ride, #weather-result-section, #map-section, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
       initHubEditor();
       const startTimeEl = document.getElementById('input-starttime');
       if (startTimeEl) startTimeEl.value = state.startTime;
@@ -7404,9 +7649,37 @@ ${trkptXml}
       populateAddSpotDropdown();
       updateCoordLabels();
       selectPresetSpots();
+      updateSeasonalButtonUi();
       initMap();
       bindEvents();
-      generateRoute(true);
+      requestAnimationFrame(() => {
+        if (map) {
+          map.invalidateSize({ pan: false, animate: false });
+          map.setView([state.start.lat, state.start.lon], 12, { animate: false });
+        }
+      });
+      const spotsSection = document.getElementById('spots');
+      const favoritesSection = document.getElementById('favorites-section');
+      const elevationSection = document.getElementById('elevation-section');
+      const exportSection = document.getElementById('export');
+      const rightColumn = document.querySelector('.lg\\:col-span-7');
+      const rideSection = document.getElementById('ride');
+      const mapSection = document.getElementById('map-section');
+      const weatherSection = document.getElementById('weather-result-section');
+      if (rightColumn && rideSection && mapSection && elevationSection) {
+        rideSection.insertAdjacentElement('beforebegin', elevationSection);
+        elevationSection.insertAdjacentElement('beforebegin', mapSection);
+      }
+      if (spotsSection && favoritesSection && exportSection) {
+        const anchors = [elevationSection, rideSection, weatherSection].filter(Boolean);
+        const lastAnchor = anchors.filter(Boolean).pop();
+        if (lastAnchor) {
+          lastAnchor.insertAdjacentElement('afterend', spotsSection);
+          spotsSection.insertAdjacentElement('afterend', favoritesSection);
+          favoritesSection.insertAdjacentElement('afterend', exportSection);
+        }
+      }
+      if (state.setupComplete) generateRoute(true);
       refreshLiveWeather();
       if (window.lucide) lucide.createIcons();
     }
