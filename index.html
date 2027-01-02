@@ -58,9 +58,7 @@
     main h2>svg { color:var(--tea); width:19px; height:19px; flex:none }
     main .text-slate-400 { color:#617184 }
     main .text-slate-900 { color:var(--indigo) }
-    main .bg-slate-900,#btn-generate { background:var(--indigo) }
-    #btn-generate { min-height:48px; font-size:16px; letter-spacing:.08em }
-    #btn-generate:hover { background:var(--tea) }
+    main .bg-slate-900 { background:var(--indigo) }
     main input, main select, main .grid>* { min-width:0 }
     input[type=checkbox] { accent-color:var(--tea) }
     :focus-visible { outline:3px solid #c97627; outline-offset:2px }
@@ -379,12 +377,8 @@
 
 
 
-          <!-- Step 4: Generate & route result -->
+          <!-- Route results -->
           <div id="route-step-results" data-route-results="true" class="mt-3 space-y-2">
-            <button id="btn-generate" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-              <i data-lucide="route" class="w-4 h-4"></i>
-              <span>自動推薦景點並產生 / 重新計算 GPX</span>
-            </button>
             <div class="flex items-center gap-2 min-w-0">
               <label for="select-route-variant" class="text-xs font-semibold text-amber-800 shrink-0 flex items-center gap-1">
                 <i data-lucide="list" class="w-3.5 h-3.5 text-amber-600"></i>
@@ -459,10 +453,6 @@
             </div>
           </div>
 
-          <button id="btn-recalc-gpx" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>重新計算路線與 GPX</span>
-          </button>
         </section>
 
         <!-- Saved Routes Favorites Folder -->
@@ -738,7 +728,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.26 · 2027/01/02 16:20</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.27 · 2027/01/02 16:26</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -2464,7 +2454,16 @@
       }
     }
 
+    function syncEndpointControls() {
+      document.getElementById('chk-custom-endpoint').checked = !state.roundTrip;
+      document.getElementById('end-route-content').classList.toggle('hidden', state.roundTrip);
+      document.getElementById('hub-roundtrip').checked = state.roundTrip;
+      document.getElementById('input-end').disabled = state.roundTrip;
+      document.getElementById('btn-geocode-end').disabled = state.roundTrip;
+    }
+
     function updateCoordLabels() {
+      syncEndpointControls();
       document.getElementById('start-coord-label').textContent = `座標：${state.start.lat.toFixed(4)}, ${state.start.lon.toFixed(4)}（海拔 ${state.start.ele} m）`;
       if (state.roundTrip) {
         state.end = { ...state.start };
@@ -3741,11 +3740,14 @@
         if (customEndCheck) customEndCheck.checked = !state.roundTrip;
         if (endContent) endContent.classList.toggle('hidden', state.roundTrip);
         syncHubEndpointUi();
+        updateCoordLabels();
+        if (state.setupComplete) generateRoute(false, 350);
       });
       el('hub-geocode-end')?.addEventListener('click', async () => {
         const query = endAddress?.value.trim();
         if (!query) { endAddress?.focus(); return; }
-        await geocodeAddress(query, false, false);
+        await geocodeAddress(query, false, true);
+        document.getElementById('input-end').value = state.end.name;
         syncHubEndpointUi();
       });
 
@@ -4790,11 +4792,6 @@
       }
       if (demRetryTimer) { clearTimeout(demRetryTimer); demRetryTimer = null; }
       pendingRetryState = null;
-      const btnGen = document.getElementById('btn-generate');
-      const btnRecalc = document.getElementById('btn-recalc-gpx');
-      if (btnRecalc) {
-        btnRecalc.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span><span>路線與 GPX 重新運算中...</span>';
-      }
       const activeTitle = state.routeLabelName ? `正在載入「${state.routeLabelName}」` : '正在規劃路線與更新地圖...';
       setMapProgress(true, '步驟 1/4：連線單車專用路網（避開國道／快速道路）...', 18, activeTitle);
       document.getElementById('kpi-routing-mode').textContent = '道路與海拔運算中...';
@@ -5166,12 +5163,7 @@
       } finally {
         if (mySeq === routeGenSeq) {
           setMapProgress(false);
-          if (btnGen) btnGen.disabled = false;
-          if (btnRecalc) {
-            btnRecalc.disabled = false;
-            btnRecalc.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>重新計算路線與 GPX</span>';
-            if (window.lucide) lucide.createIcons();
-          }
+
         }
       }
     }
@@ -6231,21 +6223,10 @@ ${trkptXml}
       });
 
       const customEndCheck = document.getElementById('chk-custom-endpoint');
-      const endContent = document.getElementById('end-route-content');
-      customEndCheck?.addEventListener('change', (event) => {
-        const enabled = event.target.checked;
-        endContent?.classList.toggle('hidden', !enabled);
-        state.roundTrip = !enabled;
-        if (enabled) {
-          state.end = { ...state.end, name: state.end?.name || state.start.name };
-        } else {
-          state.end = { ...state.start };
-          const endInput = document.getElementById('input-end');
-          if (endInput) endInput.value = state.start.name;
-          updateCoordLabels();
-        }
-        const hubRoundtrip = document.getElementById('hub-roundtrip');
-        if (hubRoundtrip) hubRoundtrip.checked = state.roundTrip;
+      customEndCheck?.addEventListener('change', () => {
+        state.roundTrip = !customEndCheck.checked;
+        updateCoordLabels();
+        if (state.setupComplete) generateRoute(false, 350);
       });
 
       document.getElementById('btn-toggle-elevation')?.addEventListener('click', () => {
@@ -6376,16 +6357,13 @@ ${trkptXml}
         const hub = PRESET_START_HUBS[key];
         if (!hub) return;
         state.roundTrip = true;
-        const chkRt = document.getElementById('chk-roundtrip');
-        if (chkRt) chkRt.checked = true;
-        document.getElementById('btn-geocode-end').disabled = true;
         const inpStart = document.getElementById('input-start');
         const inpEnd = document.getElementById('input-end');
         if (inpStart) inpStart.value = hub.name;
         if (inpEnd) {
           inpEnd.value = hub.name;
           inpEnd.disabled = true;
-          inpEnd.classList.add('bg-slate-100', 'text-slate-400');
+
         }
         state.start = { name: hub.name, lat: hub.lat, lon: hub.lon, ele: hub.ele };
         state.end = { name: hub.name, lat: hub.lat, lon: hub.lon, ele: hub.ele };
@@ -6667,33 +6645,6 @@ ${trkptXml}
         if (!state.roundTrip && val && val !== state.end.name) geocodeAddress(val, false, true);
       });
 
-      document.getElementById('btn-generate').addEventListener('click', async () => {
-        const startText = document.getElementById('input-start').value.trim() || PRESET_START_HUBS[defaultHubKey].name;
-        const endText = document.getElementById('input-end').value.trim() || startText;
-        if (startText !== state.start.name) {
-          await geocodeAddress(startText, true, false);
-        }
-        if (!state.roundTrip && endText !== state.end.name) {
-          await geocodeAddress(endText, false, false);
-        }
-        selectPresetSpots(true);
-        generateRoute(true);
-        showToast('已依最新起終點與條件產生路線與 GPX', 'success');
-      });
-
-      document.getElementById('btn-recalc-gpx').addEventListener('click', async () => {
-        const enabledCount = state.activeSpots.filter(s => s.enabled).length;
-        if (state.roundTrip && enabledCount === 0) {
-          showToast('環狀線至少需要保留 1 個啟用景點，請先勾選或加入景點', 'warning');
-          return;
-        }
-        showToast('正在套用景點調整並重新產生路線與 GPX...', 'info');
-        const ok = await generateRoute(false);
-        if (ok) {
-          showToast('已套用景點調整並更新地圖與 GPX！', 'success');
-        }
-      });
-
       // Reset defaults cleanly without race conditions
       document.getElementById('btn-reset-defaults').addEventListener('click', () => {
         state.start = { ...PRESET_START_HUBS[defaultHubKey] };
@@ -6708,13 +6659,6 @@ ${trkptXml}
         if (stEl) stEl.value = state.startTime;
         document.getElementById('input-start').value = state.start.name;
         document.getElementById('input-end').value = state.end.name;
-        document.getElementById('chk-roundtrip').checked = true;
-        const endInput = document.getElementById('input-end');
-        const endBtn = document.getElementById('btn-geocode-end');
-        endInput.disabled = true;
-        endBtn.disabled = true;
-        endInput.className = 'flex-1 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
-        endBtn.className = 'px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-medium transition shrink-0 cursor-not-allowed';
         document.querySelectorAll('.diff-btn').forEach(b => {
           const active = b.dataset.diff === 'moderate';
           b.className = active
@@ -6996,8 +6940,7 @@ ${trkptXml}
         if (startEl) startEl.value = state.start.name || '';
         const endEl = document.getElementById('input-end');
         if (endEl) endEl.value = state.end.name || '';
-        const rtEl = document.getElementById('chk-roundtrip');
-        if (rtEl) rtEl.checked = state.roundTrip;
+        syncEndpointControls();
         const timeEl = document.getElementById('input-starttime');
         if (timeEl) timeEl.value = state.startTime;
       }
@@ -7192,9 +7135,6 @@ ${trkptXml}
         // Sync form inputs to loaded favorite
         document.getElementById('input-start').value = state.start.name || '';
         document.getElementById('input-end').value = state.end.name || '';
-        document.getElementById('chk-roundtrip').checked = state.roundTrip;
-        document.getElementById('input-end').disabled = state.roundTrip;
-        document.getElementById('btn-geocode-end').disabled = state.roundTrip;
         document.getElementById('input-dist-min').value = state.targetDistMin;
         document.getElementById('input-dist-max').value = state.targetDistMax;
         document.getElementById('dist-range-summary').textContent = `${state.targetDistMin} – ${state.targetDistMax} km`;
@@ -7495,7 +7435,7 @@ ${trkptXml}
       hydrateFavsFromCloud();
 
       document.addEventListener('change', (event) => {
-        if (event.target?.matches('#input-dist-min, #input-dist-max, #input-start, #input-end, #input-starttime, #select-preset-start, #chk-roundtrip')) {
+        if (event.target?.matches('#input-dist-min, #input-dist-max, #input-start, #input-end, #input-starttime, #select-preset-start, #chk-custom-endpoint')) {
           scheduleGoodRideCloudSync();
         }
       });
@@ -7569,7 +7509,7 @@ ${trkptXml}
       // Import to Garmin Connect: prepare the GPX immediately, open the course page, and show a trackable workflow.
       document.getElementById('btn-import-garmin').addEventListener('click', async () => {
         if (!state.gpxXml) {
-          showToast('請先產生或重新計算 GPX', 'warning');
+          showToast('請完成路線設定並等待 GPX 自動更新', 'warning');
           return;
         }
 
@@ -7657,8 +7597,6 @@ ${trkptXml}
       window.__tgpxBooted = true;
       state.roundTrip = true;
       state.end = { ...state.start };
-      const roundtripInput = document.getElementById('chk-roundtrip');
-      if (roundtripInput) roundtripInput.checked = true;
       clearElevationProfile();
       setElevationPanelHidden(true);
       document.querySelectorAll('#ride, #weather-result-section, #map-section, #export').forEach(el => el?.classList.add('hidden'));
