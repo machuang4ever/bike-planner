@@ -396,6 +396,16 @@
           </div>
         </section>
 
+        <!-- Route Info Card (Below Route Parameters in Left Column) -->
+        <section id="route-info-section" class="hidden min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold">路線資訊</h2>
+            <span id="route-difficulty" role="status" class="text-sm">等待計算</span>
+          </div>
+          <p id="route-name-label" class="text-sm font-semibold break-words"></p>
+          <p id="route-summary-subtitle" class="text-xs leading-relaxed text-slate-600 break-words"></p>
+        </section>
+
         <!-- Scenic Spots List (Editable!) -->
         <section id="spots" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <details id="spot-panel" class="space-y-3">
@@ -493,14 +503,6 @@
       <div class="lg:col-span-7 space-y-5">
         <!-- Route Summary KPIs -->
         <section id="ride" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="col-span-full min-w-0 rounded-2xl border bg-white p-4 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-bold">路線資訊</h2>
-              <span id="route-difficulty" role="status" class="text-sm">等待計算</span>
-            </div>
-            <p id="route-name-label" class="text-sm font-semibold break-words"></p>
-            <p id="route-summary-subtitle" class="text-xs leading-relaxed text-slate-600 break-words"></p>
-          </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="text-xs text-slate-500 font-medium">實際路線距離</div>
             <div class="mt-1 flex items-baseline gap-1">
@@ -6190,7 +6192,7 @@ ${trkptXml}
         state.setupComplete = Boolean(state.setup.start && state.setup.distance && state.setup.difficulty);
         if (state.setupComplete) {
           unlockWorkflowStep(3);
-          document.querySelectorAll('#ride, #map-section, #export').forEach(el => el?.classList.remove('hidden'));
+          document.querySelectorAll('#ride, #route-info-section, #map-section, #export').forEach(el => el?.classList.remove('hidden'));
           setElevationPanelHidden(true);
           requestAnimationFrame(() => {
             if (map) {
@@ -6204,7 +6206,7 @@ ${trkptXml}
         } else {
           clearElevationProfile();
           document.getElementById('weather-result-section')?.classList.add('hidden');
-          document.querySelectorAll('#ride, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
+          document.querySelectorAll('#ride, #route-info-section, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
         }
       }
 
@@ -6230,8 +6232,6 @@ ${trkptXml}
         if (!section) return;
         const willShow = section.classList.contains('hidden');
         section.classList.toggle('hidden', !willShow);
-        if (btn) btn.innerHTML = willShow
-          ? '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>隱藏海拔圖</span>'
           : '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>顯示海拔圖</span>';
         if (willShow && state.setupComplete) {
           requestAnimationFrame(() => {
@@ -7594,7 +7594,7 @@ ${trkptXml}
       state.end = { ...state.start };
       clearElevationProfile();
       setElevationPanelHidden(true);
-      document.querySelectorAll('#ride, #weather-result-section, #export').forEach(el => el?.classList.add('hidden'));
+      document.querySelectorAll('#ride, #route-info-section, #weather-result-section, #export').forEach(el => el?.classList.add('hidden'));
       initHubEditor();
       const startTimeEl = document.getElementById('input-starttime');
       if (startTimeEl) startTimeEl.value = state.startTime;
@@ -7620,12 +7620,13 @@ ${trkptXml}
       const mapSection = document.getElementById('map-section');
       const weatherSection = document.getElementById('weather-result-section');
       if (rightColumn && rideSection && mapSection && elevationSection) {
-        rideSection.insertAdjacentElement('beforebegin', elevationSection);
-        elevationSection.insertAdjacentElement('beforebegin', mapSection);
+        rideSection.insertAdjacentElement('afterend', mapSection);
+        mapSection.insertAdjacentElement('afterend', elevationSection);
+        if (weatherSection) elevationSection.insertAdjacentElement('afterend', weatherSection);
       }
       if (spotsSection && favoritesSection && exportSection) {
-        const anchors = [elevationSection, rideSection, weatherSection].filter(Boolean);
-        const lastAnchor = anchors.filter(Boolean).pop();
+        const anchors = [rideSection, mapSection, elevationSection, weatherSection].filter(Boolean);
+        const lastAnchor = anchors.pop();
         if (lastAnchor) {
           lastAnchor.insertAdjacentElement('afterend', spotsSection);
           spotsSection.insertAdjacentElement('afterend', favoritesSection);
