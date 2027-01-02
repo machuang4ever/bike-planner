@@ -98,8 +98,8 @@
       #elevationChart { max-width:100% }
       section:has(#elevationChart)>div:first-child { flex-wrap:wrap; gap:8px }
       [id^=btn-elev-zoom] { min-width:44px }
-      #ride+section>div:first-child { padding:8px }
-      #ride+section button { padding-inline:8px }
+      #map-section>div:first-child { padding:8px }
+      #map-section button { padding-inline:8px }
       header>div>div:first-child>div { z-index:1 }
       header>div>div:last-child { gap:3px }
       header button[id] { width:44px; height:44px; justify-content:center; padding:0 }
@@ -728,13 +728,13 @@
   <nav class="shortcuts" aria-label="騎乘工具">
     <a href="#plan"><i data-lucide="sliders-horizontal"></i>規劃</a>
     <a href="#spots"><i data-lucide="map-pin"></i>景點</a>
-    <a href="#ride"><i data-lucide="map"></i>地圖</a>
+    <a href="#map-section"><i data-lucide="map"></i>地圖</a>
     <a href="#export"><i data-lucide="download"></i>匯出</a>
   </nav>
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.29 · 2027/01/02 16:33</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.30 · 2027/01/02 16:35</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -5404,7 +5404,7 @@ ${trkptXml}
     let routeCanvasRenderer = null;
 
     function initMap() {
-      map = L.map('map', { zoomControl: true }).setView([24.87, 121.25], 12);
+      map = L.map('map', { zoomControl: true }).setView([state.start.lat, state.start.lon], 12);
       routeCanvasRenderer = L.canvas({ padding: 0.5 });
       streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri'
@@ -6204,7 +6204,7 @@ ${trkptXml}
         } else {
           clearElevationProfile();
           document.getElementById('weather-result-section')?.classList.add('hidden');
-          document.querySelectorAll('#ride, #map-section, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
+          document.querySelectorAll('#ride, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
         }
       }
 
@@ -7594,7 +7594,7 @@ ${trkptXml}
       state.end = { ...state.start };
       clearElevationProfile();
       setElevationPanelHidden(true);
-      document.querySelectorAll('#ride, #weather-result-section, #map-section, #export').forEach(el => el?.classList.add('hidden'));
+      document.querySelectorAll('#ride, #weather-result-section, #export').forEach(el => el?.classList.add('hidden'));
       initHubEditor();
       const startTimeEl = document.getElementById('input-starttime');
       if (startTimeEl) startTimeEl.value = state.startTime;
