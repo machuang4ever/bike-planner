@@ -388,7 +388,6 @@
                 <!-- Populated by JS -->
               </select>
             </div>
-            <p id="route-variant-desc" class="text-[11px] text-slate-500 leading-relaxed px-1"></p>
 
           </div>
         </section>
@@ -728,7 +727,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.27 · 2027/01/02 16:26</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.28 · 2027/01/02 16:31</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -2578,8 +2577,6 @@
           return `<option value="${idx}">第 ${idx + 1}/${LOCAL_LOOP_LABELS.length} 條｜${baseName}・${lbl}</option>`;
         }).join('');
         sel.value = String(curIdx);
-        const descEl = document.getElementById('route-variant-desc');
-        if (descEl) descEl.textContent = `路線特色：依目標里程自動配置當地${LOCAL_LOOP_LABELS[curIdx]}，沿途搭配補水與咖啡補給點。`;
         return;
       }
       if (isLongP2P) {
@@ -2601,18 +2598,6 @@
         return `<option value="${idx}">第 ${idx + 1}/${variants.length} 條｜[${dTag}] ${name}</option>`;
       }).join('');
       sel.value = String(curIdx);
-      const descEl = document.getElementById('route-variant-desc');
-      if (descEl) {
-        const chosen = variants[curIdx];
-        if (chosen?.desc) {
-          descEl.textContent = `路線特色：${chosen.desc}`;
-        } else if (chosen?.ids) {
-          const names = chosen.ids.map(id => getAllCatalogSpots().find(s => s.id === id)?.name.split('（')[0]).filter(Boolean);
-          descEl.textContent = names.length ? `途經：${names.join(' → ')}` : '';
-        } else {
-          descEl.textContent = '';
-        }
-      }
     }
 
     async function fetchLocalLoopAnchorsAroundStart() {
