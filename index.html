@@ -407,7 +407,7 @@
                 <i data-lucide="map-pin" class="w-4 h-4 text-sky-600"></i>
                 路線建議景點清單
               </h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">可勾選、刪除或調整順序，完成後按「套用調整並重算 GPX」</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">調整景點後會自動更新路線、難度與 GPX。</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btn-optimize-order" type="button" title="以最短不繞路演算法重新排列目前景點順序" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition">順路優化</button>
@@ -415,6 +415,7 @@
             </div>
           </div>
 
+          <p id="spot-difficulty" role="status" class="rounded-xl bg-slate-50 p-3 text-sm font-semibold">完成路線設定後顯示難度</p>
           <!-- Spot List -->
           <div id="spot-list" class="space-y-2 max-h-[340px] overflow-y-auto custom-scrollbar pr-1">
             <!-- Populated by JS -->
@@ -460,7 +461,7 @@
 
           <button id="btn-recalc-gpx" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>套用景點調整並重新產生 GPX</span>
+            <span>重新計算路線與 GPX</span>
           </button>
         </section>
 
@@ -496,6 +497,14 @@
       <div class="lg:col-span-7 space-y-5">
         <!-- Route Summary KPIs -->
         <section id="ride" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="col-span-full min-w-0 rounded-2xl border bg-white p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold">路線資訊</h2>
+              <span id="route-difficulty" role="status" class="text-sm">等待計算</span>
+            </div>
+            <p id="route-name-label" class="text-sm font-semibold break-words"></p>
+            <p id="route-summary-subtitle" class="text-xs leading-relaxed text-slate-600 break-words"></p>
+          </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="text-xs text-slate-500 font-medium">實際路線距離</div>
             <div class="mt-1 flex items-baseline gap-1">
@@ -729,7 +738,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.25 · 2027/01/02 16:16</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.26 · 2027/01/02 16:20</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -4754,7 +4763,15 @@
       if (barEl) barEl.style.width = `${Math.max(5, Math.min(100, pct))}%`;
     }
 
-    async function generateRoute(autoFitRange = false) {
+    function displayRouteDifficulty(text, colors = 'bg-slate-100 text-slate-600') {
+      for (const id of ['route-difficulty', 'spot-difficulty']) {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.className = 'rounded-xl px-3 py-2 text-xs font-semibold ' + colors;
+      }
+    }
+
+    async function generateRoute(autoFitRange = false, delayMs = 0) {
       if (!state.setupComplete) {
         state.trackPoints = [];
         state.stats = { distKm: 0, elevGain: 0, elevLoss: 0, minEle: 0, maxEle: 0, durationMin: 0, routingMode: '尚未完成路線參數設定', isEstimated: false, maxGradePct: 0 };
@@ -4763,6 +4780,14 @@
       }
       let waypoints = [state.start, ...state.activeSpots.filter(s => s.enabled), state.end];
       const mySeq = ++routeGenSeq;
+      displayRouteDifficulty('正在重新計算路線與難度…');
+      document.getElementById('route-name-label').textContent = '';
+      document.getElementById('route-summary-subtitle').textContent = '';
+      document.getElementById('kpi-difficulty-badge').textContent = '計算中…';
+      if (delayMs) {
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+        if (mySeq !== routeGenSeq) return false;
+      }
       if (demRetryTimer) { clearTimeout(demRetryTimer); demRetryTimer = null; }
       pendingRetryState = null;
       const btnGen = document.getElementById('btn-generate');
@@ -4786,7 +4811,9 @@
       // If round-trip outside Taoyuan (e.g. 日月潭環線), first build a true local loop around state.start before routing!
       if (!isTaoyuanLocalRoute() && !isTaipeiLocalRoute() && !isSunMoonLakeLocalRoute() && !isXinpuLocalRoute() && !isMiaoliLocalRoute() && !isWuriLocalRoute() && !isNangangLocalRoute() && state.roundTrip && autoFitRange) {
         document.getElementById('kpi-routing-mode').textContent = '搜尋當地周邊路線與環線節點...';
-        state.activeSpots = await fetchLocalLoopAnchorsAroundStart();
+        const anchors = await fetchLocalLoopAnchorsAroundStart();
+        if (mySeq !== routeGenSeq) return false;
+        state.activeSpots = anchors;
         const loopTag = LOCAL_LOOP_LABELS[state.variantIdx % LOCAL_LOOP_LABELS.length];
         state.routeLabelName = `${state.start.name.split('區').pop().slice(0, 8)}・${loopTag}`;
         updateNextRouteLabel();
@@ -4861,6 +4888,7 @@
         rawCoords = buildFallbackRoadCoords(waypoints);
       }
 
+      if (mySeq !== routeGenSeq) return false;
       // Auto-fit recommended route length into [targetDistMin, targetDistMax] when feasible (skip if point-to-point direct distance > maxK)
       const directStartEndKm = haversineKm(state.start.lat, state.start.lon, state.end.lat, state.end.lon);
       setMapProgress(true, '步驟 2/4：依目標距離微調與搜尋沿線補給點...', 42);
@@ -4939,6 +4967,7 @@
           const updatedEnabled = state.activeSpots.filter(s => s.enabled);
           const updatedWp = [state.start, ...updatedEnabled, state.end];
           const re = await routeWaypointsFast(updatedWp);
+          if (mySeq !== routeGenSeq) return false;
           rawCoords = re.coords;
           roadLabel = re.label;
           curDist = re.distKm;
@@ -4954,6 +4983,7 @@
           const newEnabled = state.activeSpots.filter(s => s.enabled);
           const newWp = [state.start, ...newEnabled, state.end];
           const re = await routeWaypointsFast(newWp);
+          if (mySeq !== routeGenSeq) return false;
           rawCoords = re.coords;
           roadLabel = re.label;
           waypoints.length = 0;
@@ -4978,6 +5008,7 @@
           const freshWp = [state.start, ...currentEnabled, state.end];
           routeCoordCache.delete(freshWp.map(w => `${w.lat.toFixed(4)},${w.lon.toFixed(4)}`).join(';'));
           const reFresh = await routeWaypointsFast(freshWp);
+          if (mySeq !== routeGenSeq) return false;
           if (reFresh && reFresh.coords && reFresh.coords.length > 5) {
             rawCoords = reFresh.coords;
             roadLabel = reFresh.label;
@@ -5076,6 +5107,7 @@
         } catch (e) { /* keep primary if bypass fails */ }
       }
 
+      if (mySeq !== routeGenSeq) return false;
       if (metrics.maxGradePct > 20.0) {
         showToast(`注意：此路線仍有局部 >20% 陡坡（最大 ${metrics.maxGradePct}%），已於地圖標紅提醒`, 'warning');
       }
@@ -5123,6 +5155,8 @@
       }
       return true;
       } catch (err) {
+        if (mySeq !== routeGenSeq) return false;
+        displayRouteDifficulty('難度暫時無法更新，稍後自動重試');
         console.error('generateRoute error:', err);
         showToast('路線運算發生暫時異常，系統將於 8 秒後自動重新發送 API 計算', 'warning');
         if (mySeq === routeGenSeq) {
@@ -5135,7 +5169,7 @@
           if (btnGen) btnGen.disabled = false;
           if (btnRecalc) {
             btnRecalc.disabled = false;
-            btnRecalc.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>套用景點調整並重新產生 GPX</span>';
+            btnRecalc.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>重新計算路線與 GPX</span>';
             if (window.lucide) lucide.createIcons();
           }
         }
@@ -5287,7 +5321,9 @@ ${trkptXml}
       const estBadge = s.isEstimated ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px] mr-1">⚠️ 估算地形</span>` : '';
       const steepWarn = (s.maxGradePct > 20) ? ` · <span class="text-rose-600 font-bold">最大坡度 ${s.maxGradePct}% (>20%)</span>` : ` · 最大坡度 ${s.maxGradePct ?? '--'}%`;
       document.getElementById('elevation-stats-note').innerHTML = `${estBadge}最低 ${s.minEle} m / 最高 ${s.maxEle} m${steepWarn}`;
-      const diffShort = diff.label.split(' ')[0];
+      displayRouteDifficulty(diff.key
+        ? `${s.isEstimated ? '預估難度' : '難度'}・${diff.label}｜每百公里爬升 ${+diff.rate.toFixed(2)} 公尺`
+        : '難度未判定', diff.badgeClass);
       const enabledNames = state.activeSpots.filter(sp => sp.enabled).map(sp => sp.name.split('（')[0]);
       const startShort = state.start.name.replace(/^桃園市平鎮區/, '').slice(0, 8);
       const endShort = state.roundTrip ? startShort : state.end.name.slice(0, 8);
@@ -5302,7 +5338,7 @@ ${trkptXml}
       const routeNumTag = `第 ${routeIdxNum}/${totalVar} 條路線｜`;
       const estSuffix = s.isEstimated ? '【⚠️ 估算值】' : '';
       const routeNameEl = document.getElementById('route-name-label');
-      if (routeNameEl) routeNameEl.textContent = `${routeNumTag}${state.routeLabelName || '推薦路線'}（${s.distKm} km · +${s.elevGain} m · 均速 ${s.avgSpeedKmh ?? state.speedKmh} km/h · ${diffShort} · ${formatDuration(s.durationMin)}）${estSuffix}`;
+      if (routeNameEl) routeNameEl.textContent = `${routeNumTag}${state.routeLabelName || '推薦路線'}（${s.distKm} km · +${s.elevGain} m · 均速 ${s.avgSpeedKmh ?? state.speedKmh} km/h · ${formatDuration(s.durationMin)}）${estSuffix}`;
       const turnInfo = (s.rightTurns || s.leftTurns) ? `（右轉 ${s.rightTurns} · 左轉 ${s.leftTurns}）` : '';
       const routeSummaryEl = document.getElementById('route-summary-subtitle');
       if (routeSummaryEl) routeSummaryEl.textContent = `${enabledNames.length} 個停靠點${turnInfo}：${pathFlow}`;
@@ -6696,19 +6732,23 @@ ${trkptXml}
         if (!target) return;
         const idx = Number(target.dataset.idx);
         const action = target.dataset.action;
+        if (state.roundTrip && (action === 'remove' || action === 'toggle') &&
+            state.activeSpots[idx].enabled && state.activeSpots.filter(s => s.enabled).length === 1) {
+          e.preventDefault();
+          showToast('環狀線至少需保留 1 個停靠點', 'warning');
+          return;
+        }
         if (action === 'toggle') {
           state.activeSpots[idx].enabled = target.checked;
-          renderSpotList();
         } else if (action === 'up' && idx > 0) {
           [state.activeSpots[idx - 1], state.activeSpots[idx]] = [state.activeSpots[idx], state.activeSpots[idx - 1]];
-          renderSpotList();
         } else if (action === 'down' && idx < state.activeSpots.length - 1) {
           [state.activeSpots[idx + 1], state.activeSpots[idx]] = [state.activeSpots[idx], state.activeSpots[idx + 1]];
-          renderSpotList();
         } else if (action === 'remove') {
           state.activeSpots.splice(idx, 1);
-          renderSpotList();
-        }
+        } else return;
+        renderSpotList();
+        generateRoute(false, 350);
       });
 
       // Add extra spot
@@ -6754,7 +6794,7 @@ ${trkptXml}
         if (state.activeSpots.length < 2) return;
         state.activeSpots = optimizeSpotsArray(state.activeSpots);
         renderSpotList();
-        showToast('已依 2-opt 演算法重排為最順路不折返順序，請按重算 GPX 套用', 'success');
+        generateRoute(false, 350);
       });
 
       document.getElementById('btn-flip-loop-dir')?.addEventListener('click', flipLoopDirection);
@@ -7135,6 +7175,8 @@ ${trkptXml}
         pendingRetryState = null;
         routeGenSeq++;
 
+        state.setup = {start:true, distance:true, difficulty:true};
+        refreshRouteSetupComplete();
         activeFavoriteId = fav.id;
         state.start = { ...fav.start };
         state.end = { ...fav.end };
