@@ -729,7 +729,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-center text-xs text-slate-500">
     好騎地圖・公路車路線 GPX 產生器・作者：<span class="font-semibold text-slate-700">渠渠大叔</span>
-    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.22 · 2027/01/02 10:19</span></div>
+    <div class="mt-2"><span id="app-version-badge" title="版本編號與發行時間" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800/90 text-slate-300 border border-slate-600/70">v2.5.24 · 2027/01/02 15:45</span></div>
   </footer>
 
   <!-- Modal: GPX XML Preview -->
@@ -1777,6 +1777,16 @@
       }
       const hint = document.getElementById('elev-zoom-hint');
       if (hint) hint.textContent = '設定完成後顯示海拔高度剖面圖';
+    }
+
+    function setElevationPanelHidden(hidden) {
+      const section = document.getElementById('elevation-section');
+      const btn = document.getElementById('btn-toggle-elevation');
+      if (section) section.classList.toggle('hidden', hidden);
+      if (btn) btn.innerHTML = hidden
+        ? '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>顯示海拔圖</span>'
+        : '<i data-lucide="mountain" class="inline w-3.5 h-3.5 mr-1"></i><span>隱藏海拔圖</span>';
+      if (window.lucide) lucide.createIcons();
     }
 
     // =========================================================================
@@ -6191,7 +6201,7 @@ ${trkptXml}
         if (state.setupComplete) {
           unlockWorkflowStep(3);
           document.querySelectorAll('#ride, #map-section, #export').forEach(el => el?.classList.remove('hidden'));
-          document.getElementById('elevation-section')?.classList.add('hidden');
+          setElevationPanelHidden(true);
           requestAnimationFrame(() => {
             if (map) {
               map.invalidateSize({ pan: false, animate: false });
@@ -7641,7 +7651,8 @@ ${trkptXml}
       const roundtripInput = document.getElementById('chk-roundtrip');
       if (roundtripInput) roundtripInput.checked = true;
       clearElevationProfile();
-      document.querySelectorAll('#ride, #weather-result-section, #map-section, #elevation-section, #export').forEach(el => el?.classList.add('hidden'));
+      setElevationPanelHidden(true);
+      document.querySelectorAll('#ride, #weather-result-section, #map-section, #export').forEach(el => el?.classList.add('hidden'));
       initHubEditor();
       const startTimeEl = document.getElementById('input-starttime');
       if (startTimeEl) startTimeEl.value = state.startTime;
