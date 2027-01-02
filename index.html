@@ -353,25 +353,25 @@
           <!-- Step 3: Difficulty Selector -->
           <div id="route-step-3" data-route-step="3" class="ride-step hidden">
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-semibold text-slate-700">難度等級（以累積爬昇高度判斷）</span>
-              <span class="text-[11px] text-slate-400">可依體能切換</span>
+              <span class="text-xs font-semibold text-slate-700">難度等級（每百公里爬升）</span>
+              <span class="text-[11px] text-slate-400">路線數為預估</span>
             </div>
             <div class="grid grid-cols-2 gap-2" id="difficulty-buttons">
               <button type="button" data-diff="easy" class="diff-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
-                <div class="text-xs font-bold text-emerald-700">輕鬆平緩 <span id="diff-count-easy" class="font-semibold opacity-80"></span></div>
-                <div class="text-[11px] text-slate-500">爬昇 &lt; 300 m</div>
+                <div class="text-xs font-bold text-emerald-700">輕鬆 <span id="diff-count-easy" class="font-semibold opacity-80"></span></div>
+                <div class="text-[11px] text-slate-500">≤ 500 m</div>
               </button>
               <button type="button" data-diff="moderate" class="diff-btn text-left p-2.5 rounded-xl border border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-500 transition">
-                <div class="text-xs font-bold text-amber-700">丘陵進階 <span id="diff-count-moderate" class="font-semibold opacity-80"></span></div>
-                <div class="text-[11px] text-slate-600">爬昇 300–699 m</div>
+                <div class="text-xs font-bold text-amber-700">中級 <span id="diff-count-moderate" class="font-semibold opacity-80"></span></div>
+                <div class="text-[11px] text-slate-600">&gt; 500 至 1,000 m</div>
               </button>
               <button type="button" data-diff="hard" class="diff-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
-                <div class="text-xs font-bold text-orange-700">山岳挑戰 <span id="diff-count-hard" class="font-semibold opacity-80"></span></div>
-                <div class="text-[11px] text-slate-500">爬昇 700–1,199 m</div>
+                <div class="text-xs font-bold text-orange-700">挑戰 <span id="diff-count-hard" class="font-semibold opacity-80"></span></div>
+                <div class="text-[11px] text-slate-500">&gt; 1,000 且 &lt; 1,500 m</div>
               </button>
               <button type="button" data-diff="epic" class="diff-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
-                <div class="text-xs font-bold text-rose-700">魔王極限 <span id="diff-count-epic" class="font-semibold opacity-80"></span></div>
-                <div class="text-[11px] text-slate-500">爬昇 ≥ 1,200 m</div>
+                <div class="text-xs font-bold text-rose-700">魔王 <span id="diff-count-epic" class="font-semibold opacity-80"></span></div>
+                <div class="text-[11px] text-slate-500">≥ 1,500 m</div>
               </button>
             </div>
           </div>
@@ -515,7 +515,7 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <div class="text-xs text-slate-500 font-medium">爬昇難度判定</div>
+            <div class="text-xs text-slate-500 font-medium">每百公里爬升</div>
             <div class="mt-1.5">
               <span id="kpi-difficulty-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">--</span>
             </div>
@@ -1820,11 +1820,14 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function classifyDifficulty(elevGain) {
-      if (elevGain < 300) return { key: 'easy', label: '輕鬆平緩 (<300m)', badgeClass: 'bg-emerald-100 text-emerald-800' };
-      if (elevGain < 700) return { key: 'moderate', label: '丘陵進階 (300–699m)', badgeClass: 'bg-amber-100 text-amber-800' };
-      if (elevGain < 1200) return { key: 'hard', label: '山岳挑戰 (700–1199m)', badgeClass: 'bg-orange-100 text-orange-800' };
-      return { key: 'epic', label: '魔王極限 (≥1200m)', badgeClass: 'bg-rose-100 text-rose-800' };
+    function classifyDifficulty(elevGain, distKm) {
+      if (!Number.isFinite(distKm) || distKm <= 0 || !Number.isFinite(elevGain) || elevGain < 0)
+        return { key: null, label: '未判定', badgeClass: 'bg-slate-100 text-slate-600' };
+      const rate = elevGain * 100 / distKm;
+      if (rate <= 500) return { rate, key: 'easy', label: '輕鬆', badgeClass: 'bg-emerald-100 text-emerald-800' };
+      if (rate <= 1000) return { rate, key: 'moderate', label: '中級', badgeClass: 'bg-amber-100 text-amber-800' };
+      if (rate < 1500) return { rate, key: 'hard', label: '挑戰', badgeClass: 'bg-orange-100 text-orange-800' };
+      return { rate, key: 'epic', label: '魔王', badgeClass: 'bg-rose-100 text-rose-800' };
     }
 
     function formatDuration(minutes) {
@@ -2468,23 +2471,50 @@
         const seasonalList = SEASONAL_ROUTES_BY_HUB[hubKey]?.[sKey] || SEASONAL_ROUTES_BY_HUB.home[sKey] || [];
         if (seasonalList.length > 0) return seasonalList;
       }
+      return estimatedVariants().filter(v => v.diff === state.targetDiff);
+    }
+
+    // Use the same stops and ordering as the planner before road and DEM data arrive.
+    function estimatedVariants() {
+      const catalog = new Map();
+      for (const spot of getAllCatalogSpots()) if (!catalog.has(spot.id)) catalog.set(spot.id,spot);
+      const variants = [];
+      for (const route of candidateRoutes()) {
+        const stops = route.ids.map(id => catalog.get(id)).filter(pt => pt && getCorridorProjection(pt).inCorridor);
+        if (!stops.length) continue;
+        const seq = [state.start, ...optimizeSpotsArray(stops), state.end];
+        let distance = 0, gain = 0;
+        for (let i = 1; i < seq.length; i++) {
+          const a = seq[i-1], b = seq[i];
+          distance += haversineKm(a.lat, a.lon, b.lat, b.lon);
+          gain += Math.max(0, (b.ele ?? 100) - (a.ele ?? 100));
+        }
+        const km = distance * 1.25;
+        const grade = classifyDifficulty(gain * 1.35, km);
+        if (grade.key) variants.push({...route, diff:grade.key, grade, km});
+      }
+      const mid = (state.targetDistMin + state.targetDistMax) / 2;
+      return variants.sort((a,b) => Math.abs(a.km-mid) - Math.abs(b.km-mid));
+    }
+
+    function candidateRoutes() {
       if (isWuriLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(WURI_ROUTES_POOL);
+        return WURI_ROUTES_POOL;
       }
       if (isNangangLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(NANGANG_ROUTES_POOL);
+        return NANGANG_ROUTES_POOL;
       }
       if (isTaipeiLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(TAIPEI_ROUTES_POOL);
+        return TAIPEI_ROUTES_POOL;
       }
       if (isSunMoonLakeLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(SML_ROUTES_POOL);
+        return SML_ROUTES_POOL;
       }
       if (isXinpuLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(XINPU_ROUTES_POOL);
+        return XINPU_ROUTES_POOL;
       }
       if (isMiaoliLocalRoute() && state.roundTrip) {
-        return filterPoolByDifficulty(MIAOLI_ROUTES_POOL);
+        return MIAOLI_ROUTES_POOL;
       }
       const minKm = Math.min(state.targetDistMin, state.targetDistMax);
       const maxKm = Math.max(state.targetDistMin, state.targetDistMax);
@@ -2496,24 +2526,7 @@
       }
       matchedTiers.sort((a, b) => Math.abs(a - midKm) - Math.abs(b - midKm));
 
-      const pools = matchedTiers.map(t => ALT_ROUTES_POOL[t]?.[state.targetDiff] || []);
-      const combined = [];
-      const maxLen = Math.max(...pools.map(p => p.length));
-      for (let i = 0; i < maxLen; i++) {
-        for (let p = 0; p < pools.length; p++) {
-          if (pools[p][i]) combined.push(pools[p][i]);
-        }
-      }
-      if (combined.length === 0) return [{ name: '經典路線', ids: PRESET_ROUTES[50].moderate }];
-
-      // Re-rank variants by how closely their loop distance from current state.start/end matches midKm
-      const estVariantDist = (v) => {
-        const pts = [state.start, ...optimizeSpotsArray((v.ids || []).map(id => SPOTS_DB.find(s => s.id === id)).filter(Boolean)), state.end];
-        let d = 0;
-        for (let i = 0; i < pts.length - 1; i++) d += haversineKm(pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon);
-        return d * 1.25;
-      };
-      return combined.sort((a, b) => Math.abs(estVariantDist(a) - midKm) - Math.abs(estVariantDist(b) - midKm));
+      return matchedTiers.flatMap(t => Object.values(ALT_ROUTES_POOL[t]).flat());
     }
 
     const LOCAL_LOOP_LABELS = ['全方位經典環線', '北／東北向探索線', '東／東南向探索線', '南／西南向探索線', '西／西北向探索線'];
@@ -2554,10 +2567,6 @@
         const baseName = state.start.name.split('區').pop().slice(0, 8) || '當地';
         const curIdx = state.variantIdx % LOCAL_LOOP_LABELS.length;
         sel.innerHTML = LOCAL_LOOP_LABELS.map((lbl, idx) => {
-          const estKm = (idx === curIdx && hasLiveStats) ? state.stats.distKm : (state.targetDistKm || 55);
-          const estGain = (idx === curIdx && hasLiveStats)
-            ? state.stats.elevGain
-            : (state.targetDiff === 'easy' ? 220 : state.targetDiff === 'moderate' ? 500 : state.targetDiff === 'hard' ? 920 : 1350);
           return `<option value="${idx}">第 ${idx + 1}/${LOCAL_LOOP_LABELS.length} 條｜${baseName}・${lbl}</option>`;
         }).join('');
         sel.value = String(curIdx);
@@ -2580,27 +2589,7 @@
       const curIdx = state.variantIdx % Math.max(1, variants.length);
       sel.innerHTML = variants.map((v, idx) => {
         const name = v.name || `方案 ${idx + 1}`;
-        let estKm = state.targetDistKm || 55;
-        let estGain = 350;
-        if (idx === curIdx && hasLiveStats) {
-          estKm = state.stats.distKm;
-          estGain = state.stats.elevGain;
-        } else {
-          const vSpots = (v.ids || []).map(id => getAllCatalogSpots().find(s => s.id === id)).filter(Boolean);
-          if (vSpots.length > 0) {
-            const seq = [state.start, ...optimizeSpotsArray(vSpots), state.end];
-            let d = 0, g = 0;
-            for (let i = 0; i < seq.length - 1; i++) {
-              d += haversineKm(seq[i].lat, seq[i].lon, seq[i + 1].lat, seq[i + 1].lon);
-              const de = (seq[i + 1].ele || 100) - (seq[i].ele || 100);
-              if (de > 0) g += de;
-            }
-            estKm = Math.max(10, d * 1.25);
-            estGain = Math.max(80, g * 1.35);
-          }
-        }
-        const diffTagMap = { easy: '輕鬆', moderate: '丘陵', hard: '山岳', epic: '魔王', seasonal: `${CURRENT_RIDE_MONTH}月限定` };
-        const dTag = diffTagMap[v.diff || state.targetDiff] || '推薦';
+        const dTag = state.targetDiff === 'seasonal' ? `${CURRENT_RIDE_MONTH}月限定` : `預估${v.grade.label}`;
         return `<option value="${idx}">第 ${idx + 1}/${variants.length} 條｜[${dTag}] ${name}</option>`;
       }).join('');
       sel.value = String(curIdx);
@@ -2778,7 +2767,15 @@
         return state.routeLabelName;
       }
 
+      updateDifficultyCountsUi();
       const variants = getVariantsForCurrent();
+      if (!variants.length) {
+        state.activeSpots = selectCorridorSpotsForPointToPoint();
+        state.routeLabelName = '自訂路線';
+        updateNextRouteLabel();
+        renderSpotList();
+        return state.routeLabelName;
+      }
       const chosen = variants[state.variantIdx % variants.length] || variants[0];
       const ids = chosen.ids || chosen;
       const rawSpots = ids.map(id => {
@@ -4307,43 +4304,13 @@
       }
     }
 
-    function filterPoolByDifficulty(pool, targetDiff = state.targetDiff) {
-      return pool.filter(r => r.diff === targetDiff);
-    }
-
     function getRouteCountsForCurrentHub() {
       const counts = { easy: 0, moderate: 0, hard: 0, epic: 0, seasonal: 0 };
       const hubKey = getActiveHubKey();
       const sKey = getCurrentSeasonInfo().key;
       counts.seasonal = (SEASONAL_ROUTES_BY_HUB[hubKey]?.[sKey] || SEASONAL_ROUTES_BY_HUB.home[sKey] || []).length;
 
-      let pool = null;
-      if (isWuriLocalRoute()) pool = WURI_ROUTES_POOL;
-      else if (isNangangLocalRoute()) pool = NANGANG_ROUTES_POOL;
-      else if (isSunMoonLakeLocalRoute()) pool = SML_ROUTES_POOL;
-      else if (isXinpuLocalRoute()) pool = XINPU_ROUTES_POOL;
-      else if (isMiaoliLocalRoute()) pool = MIAOLI_ROUTES_POOL;
-      else if (isTaipeiLocalRoute()) pool = TAIPEI_ROUTES_POOL;
-
-      if (pool) {
-        for (const r of pool) {
-          if (counts[r.diff] !== undefined) counts[r.diff]++;
-        }
-        return counts;
-      }
-
-      // Default Taoyuan ALT_ROUTES_POOL counts for current target distance range
-      const minKm = Math.min(state.targetDistMin, state.targetDistMax);
-      const maxKm = Math.max(state.targetDistMin, state.targetDistMax);
-      const midKm = (minKm + maxKm) / 2;
-      const tiers = [30, 50, 70, 100];
-      let matchedTiers = tiers.filter(t => t >= minKm - 10 && t <= maxKm + 10);
-      if (matchedTiers.length === 0) {
-        matchedTiers = [tiers.reduce((best, t) => Math.abs(t - midKm) < Math.abs(best - midKm) ? t : best, 50)];
-      }
-      for (const dKey of ['easy', 'moderate', 'hard', 'epic']) {
-        counts[dKey] = matchedTiers.reduce((sum, t) => sum + (ALT_ROUTES_POOL[t]?.[dKey]?.length || 0), 0);
-      }
+      for (const route of estimatedVariants()) counts[route.diff]++;
       return counts;
     }
 
@@ -4362,7 +4329,7 @@
       }
       // If active tier has 0 routes (e.g. Xiangshan has no epic), auto-switch to moderate
       if (counts[state.targetDiff] === 0) {
-        const fallback = counts.moderate > 0 ? 'moderate' : (counts.easy > 0 ? 'easy' : 'seasonal');
+        const fallback = ['moderate','easy','hard','epic','seasonal'].find(key => counts[key]) || 'moderate';
         state.targetDiff = fallback;
         document.querySelectorAll('.diff-btn').forEach(b => {
           const isSeasonal = b.dataset.diff === 'seasonal';
@@ -5179,7 +5146,7 @@
     // 7. GARMIN CONNECT GPX 1.1 GENERATOR & VALIDATOR
     // =========================================================================
     function buildAndValidateGpx(waypoints) {
-      const diffInfo = classifyDifficulty(state.stats.elevGain);
+      const diffInfo = classifyDifficulty(state.stats.elevGain, state.stats.distKm);
       const routeTitle = `好騎地圖_${state.stats.distKm}km_爬昇${state.stats.elevGain}m_${diffInfo.label.split(' ')[0]}`;
       const pts = state.trackPoints;
 
@@ -5291,7 +5258,7 @@ ${trkptXml}
       renderSpotList();
       populateAddSpotDropdown();
       const s = state.stats;
-      const diff = classifyDifficulty(s.elevGain);
+      const diff = classifyDifficulty(s.elevGain, s.distKm);
 
       document.getElementById('kpi-distance').textContent = s.distKm.toFixed(1);
       const minK = Math.min(state.targetDistMin, state.targetDistMax);
@@ -5303,7 +5270,7 @@ ${trkptXml}
         ? `<span class="text-amber-700 font-semibold">⚠️ 估算值</span> · 總下降：${s.elevLoss} m`
         : `總下降：${s.elevLoss} m`;
       const diffBadge = document.getElementById('kpi-difficulty-badge');
-      diffBadge.textContent = diff.label;
+      diffBadge.textContent = diff.key ? `${diff.label} · ${+diff.rate.toFixed(2)} m` : diff.label;
       diffBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${diff.badgeClass}`;
       document.getElementById('kpi-max-elev').textContent = `最高海拔：${s.maxEle} m`;
       document.getElementById('kpi-duration').textContent = formatDuration(s.durationMin);
@@ -7419,7 +7386,7 @@ ${trkptXml}
           targetDistMin: Math.max(10, distRounded - 10),
           targetDistMax: Math.max(20, distRounded + 10),
           targetDistKm: Math.max(10, distRounded),
-          targetDiff: metrics.elevGain >= 1200 ? 'epic' : metrics.elevGain >= 700 ? 'hard' : metrics.elevGain >= 300 ? 'moderate' : 'easy',
+          targetDiff: classifyDifficulty(metrics.elevGain, metrics.distKm || cumKm).key || 'moderate',
           startTime: state.startTime,
           routeLabelName: trkName,
           activeSpots,
